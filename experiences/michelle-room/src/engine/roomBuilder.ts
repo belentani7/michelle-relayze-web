@@ -1,3 +1,4 @@
+import {model} from './souvenirs';
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import type { RoomObjectId } from '../types/queenhouse';
@@ -302,6 +303,18 @@ export function buildMichelleRoom(
   roomGroup.add(chandelier);
 
   // 6. Framed Editorial Portraits on Walls
+  // The memoir shelf shares its models with the close-up viewer.
+  const shelf=new THREE.Mesh(new THREE.BoxGeometry(3.92,.08,.72),goldMat);
+  shelf.position.set(-.19,2.14,-3.84);roomGroup.add(shelf);
+  const names:RoomObjectId[]=['crown-vitrine','crown-vitrine','clapperboard','suitcase','diary','vanity','roses','microphone'];
+  [0,1,2,3,4,6].forEach((index,column)=>{
+    const g=new THREE.Group();
+    model(g,index,index===6?3:0);
+    g.scale.setScalar(.218);g.position.set(-1.82+column*.65,2.46,-3.8);
+    tagInteractable(g,names[index],interactables);
+    g.traverse(o=>{o.userData.memory=index});
+    roomGroup.add(g)
+  });
   const photoConfigs = [
     { pos: [-2.7, 2.6, -4.13] as [number, number, number], title: 'MISS T', sub: 'SUPRANATIONAL 24', hex: '#d4af37' },
     { pos: [-4.93, 2.55, -0.2] as [number, number, number], rotY: Math.PI / 2, title: "I'M THE", sub: 'QUEEN · 2026', hex: '#e0218a' },
@@ -710,6 +723,7 @@ export function buildMichelleRoom(
   vanityGroup.add(perfume);
 
   tagInteractable(vanityGroup, 'vanity', interactables);
+  perfume.userData.memory=5;
   objectGroups.set('vanity', vanityGroup);
   roomGroup.add(vanityGroup);
 

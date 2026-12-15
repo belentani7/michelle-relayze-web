@@ -1,0 +1,18 @@
+.salon{margin:auto;width:min(940px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;background:#260e21;color:#fff4f3;border:1px solid #ffc59773;border-radius:22px;padding:0 20px;font:14px/1.45 system-ui;box-shadow:0 26px 90px #130312aa}
+.salon::backdrop{background:#1407159c;backdrop-filter:blur(8px)}
+.salon header,.salon footer,.salon nav{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:9px 0;flex-wrap:wrap}
+.salon header,.salon small{font-size:11px;font-weight:650;letter-spacing:.14em;color:#ffdcbb;text-transform:uppercase}
+.salon footer{font-size:12px;border-top:1px solid #ffdcbb3d}
+.salon main{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center}
+.salon .piece{position:relative;background:radial-gradient(ellipse at 50% 75%,#c06a77,#752045 48%,#340f2b 82%);border-radius:16px;overflow:hidden}
+.salon canvas{width:100%;height:clamp(280px,48vh,438px);touch-action:none;cursor:grab}
+.salon em{position:absolute;bottom:6px;left:0;right:0;text-align:center;pointer-events:none;color:white;text-shadow:0 1px 5px #140514;font-size:12px}
+.salon h2{font:italic 38px/1.05 Georgia;margin:9px 0;color:#ffe4ce}
+.salon p{margin:10px 0;max-width:42ch}
+.salon button,.salon a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 12px;border:1px solid #ffd1b452;border-radius:30px;font:600 13px system-ui;cursor:pointer;margin:2px}
+.salon a{border:0;text-decoration:underline;text-underline-offset:4px;color:#ffdfbc}
+.salon button:hover,.salon button[aria-pressed=true]{background:#852750}
+.salon button.primary{background:#ffdfbc;color:#311125}
+.salon nav button{flex:1}
+.salon [role=status]{color:#ffdcbb}
+@media(max-width:720px){.salon{padding:0 12px}.salon main{display:flex;flex-direction:column;gap:10px;align-items:stretch}.salon canvas{height:clamp(170px,29vh,255px)}.salon h2{font-size:28px}.salon nav{display:grid;grid-template-columns:repeat(4,1fr)}.salon nav button{padding:3px;font-size:12px}.salon footer span{display:none}.salon footer button{width:100%}.salon header{letter-spacing:.05em}.salon p{margin:6px 0}.salon header{position:sticky;top:0;background:#260e21;z-index:2}}

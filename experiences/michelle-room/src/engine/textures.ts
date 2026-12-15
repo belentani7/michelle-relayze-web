@@ -599,7 +599,7 @@ export function createCollectorPedimentTexture(anisotropy: number): THREE.Canvas
   ctx.textAlign = 'center';
   ctx.fillStyle = '#fff5d1';
   ctx.font = '700 26px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText("THE QUEEN'S COLLECTION · EDICIÓN 2026", 512, 72);
+  ctx.fillText("QUEENHOUSE · BARCELONA", 512, 72);
 
   ctx.fillStyle = '#ffffff';
   ctx.font = '700 84px "Playfair Display", Georgia, serif';
@@ -607,7 +607,7 @@ export function createCollectorPedimentTexture(anisotropy: number): THREE.Canvas
 
   ctx.fillStyle = '#fff5fa';
   ctx.font = 'italic 600 28px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('Get Ready for the Crown', 512, 214);
+  ctx.fillText('Antes del show', 512, 214);
 
   return finalizeColorTexture(canvas, anisotropy);
 }

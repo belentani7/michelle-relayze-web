@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -37,6 +38,7 @@ import {
 
 export interface StageCallbacks {
   onHoverObject: (id: RoomObjectId | null) => void;
+  onMemory:(n:number)=>void;
   onSelectObject: (id: RoomObjectId) => void;
   onTourInterrupted?: () => void;
 }
@@ -90,6 +92,7 @@ export class QueenStage {
   private keyLight: THREE.DirectionalLight;
   private rimLight: THREE.DirectionalLight;
   private stageSpotLight: THREE.SpotLight;
+  private studioTarget?: THREE.WebGLRenderTarget;
   private envMapTex: THREE.Texture;
   private shadowTex: THREE.Texture;
   private avatarSatinTex: THREE.Texture;
@@ -180,6 +183,14 @@ export class QueenStage {
     this.scene.environment = this.envMapTex;
     this.scene.environmentIntensity = 0.26;
     pmremGenerator.dispose();
+    if(!this.isSoftwareGl)new HDRLoader().load('./studio.hdr',hdr=>{
+      if(this.isDisposed){hdr.dispose();return}
+      hdr.mapping=THREE.EquirectangularReflectionMapping;
+      const generator=new THREE.PMREMGenerator(this.renderer);
+      this.studioTarget=generator.fromEquirectangular(hdr);
+      this.scene.environment=this.studioTarget.texture;
+      hdr.dispose();generator.dispose();
+    },undefined,()=>{/* procedural reflections remain available */});
 
     // Camera & Initial Box or Overview Framing
     const aspect = width / height;
@@ -510,6 +521,7 @@ export class QueenStage {
   }
 
   public setMusicState(playing: boolean, trackId: SynthTrackId) {
+    if (!playing && this.isMusicPlaying) this.applyLightingMood(this.activeMood);
     this.isMusicPlaying = playing;
     const mat = this.builtRoom.cdCoverMesh.material as THREE.MeshBasicMaterial;
     mat.map = this.cdTextures[trackId];
@@ -712,7 +724,9 @@ export class QueenStage {
     if (Math.hypot(dx, dy) > 6) return;
     const id = this.updateRayFromEvent(event);
     if (id) {
-      this.callbacks.onSelectObject(id);
+      const hit=this.raycaster.intersectObjects(this.builtRoom.interactables,false)[0];
+      if(hit?.object.userData.memory!==undefined)this.callbacks.onMemory(hit.object.userData.memory);
+      else this.callbacks.onSelectObject(id);
     }
   };
 
@@ -748,6 +762,7 @@ export class QueenStage {
 
   private tick = () => {
     if (this.isDisposed) return;
+    if(this.isPaused){this.frameId=window.setTimeout(this.tick,90);return}
     const nowMs = performance.now();
     const rawDt = (nowMs - this.lastTickMs) * 0.001;
     this.lastTickMs = nowMs;
@@ -885,10 +900,11 @@ export class QueenStage {
 
       // Stage spotlight & chandelier crystal motion
       if (this.isMusicPlaying) {
-        this.stageSpotLight.color.setHSL((elapsed * 0.18) % 1, 0.78, 0.66);
-        this.stageSpotLight.intensity = 0.9 + energy.bass * 0.9;
-      } else if (this.activeMood === 'daylight') {
-        this.stageSpotLight.color.setHex(0xffd6ec);
+        const lamp = this.stageSpotLight;
+        const warmth = 0.5 + 0.5 * Math.sin(elapsed * 0.64);
+        lamp.color.setRGB(1, 0.36 + warmth * 0.36, 0.63 - warmth * 0.22);
+        const target = 1.15 + Math.min(1, energy.bass) * 0.85;
+        lamp.intensity += (target - lamp.intensity) * (target > lamp.intensity ? 0.24 : 0.075);
       }
 
       this.backdropMat.uniforms.uTime.value = elapsed;
@@ -990,6 +1006,7 @@ export class QueenStage {
     this.avatarSatinTex.dispose();
     this.avatarHairTex.dispose();
     this.avatarBlushTex.dispose();
+    this.studioTarget?.dispose();
     this.envMapTex.dispose();
     this.cdTextures['la-gata-coqueta'].dispose();
     this.cdTextures['im-the-queen'].dispose();

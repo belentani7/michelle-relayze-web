@@ -45,6 +45,7 @@ interface RoomHUDProps {
   onOpenDressUp: () => void;
   onOpenDogDressUp: () => void;
   onOpenMusic: () => void;
+  onSalon:()=>void;
   onOpenStudio: () => void;
   onOpenRhythmGame: () => void;
   onOpenMiau: () => void;
@@ -74,6 +75,7 @@ export const RoomHUD: React.FC<RoomHUDProps> = ({
   onOpenDressUp,
   onOpenDogDressUp,
   onOpenMusic,
+  onSalon,
   onOpenStudio,
   onOpenRhythmGame,
   onOpenMiau,
@@ -261,7 +263,8 @@ export const RoomHUD: React.FC<RoomHUDProps> = ({
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
-                  onClick={onOpenDressUp}
+                  onClick={onSalon} className="shrink-0 rounded-full bg-[#ffdfbc] text-[#321025] px-3 min-h-11 text-xs font-semibold">Camerino</button>
+                <button type="button" onClick={onOpenDressUp}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#e0218a] px-2.5 sm:px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#c51877] cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Shirt className="w-3.5 h-3.5" aria-hidden="true" />

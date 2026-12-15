@@ -7,6 +7,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { synthEngine, type SynthTrackId } from './audio/synthEngine';
 import { ArchiveView } from './components/ArchiveView';
+import { lazy, Suspense } from 'react';
+const Salon=lazy(()=>import('./components/Salon'));
 import { CollectorIntro } from './components/CollectorIntro';
 import { DressUpPanel, type DressUpTabId } from './components/DressUpPanel';
 import { MusicStudioModal } from './components/MusicStudioModal';
@@ -131,6 +133,7 @@ export default function App() {
   const [challengeId, setChallengeId] = useState<ThemeTag>('pink-princess');
   const [activeSlot, setActiveSlot] = useState<DressUpTabId>('dress');
   const [isDressUpOpen, setIsDressUpOpen] = useState(false);
+  const [salon,setSalon]=useState<number|null>(null);
   const [isStudioOpen, setIsStudioOpen] = useState(false);
   const [isRhythmGameOpen, setIsRhythmGameOpen] = useState(false);
 
@@ -275,6 +278,7 @@ export default function App() {
     const startOpen = phase === 'playing';
     const stage = new QueenStage(mount, lookHistory.current, startOpen, {
       onHoverObject: (id) => setHoveredObjectId(id),
+      onMemory:n=>{setSelectedObjectId(null);setSalon(n);synthEngine.playSparkle()},
       onSelectObject: (id) => selectObjectRef.current(id),
       onTourInterrupted: () => setIsCinematicTour(false),
     });
@@ -291,13 +295,13 @@ export default function App() {
 
   // Sync paused state & audio
   useEffect(() => {
-    stageRef.current?.setPaused(phase === 'paused');
+    stageRef.current?.setPaused(phase === 'paused'||salon!==null);
     if (phase === 'paused') {
       synthEngine.setMuted(true);
     } else {
       synthEngine.setMuted(isMuted);
     }
-  }, [phase, isMuted]);
+  }, [phase, isMuted,salon]);
 
   const enterRoom = useCallback((focusObject?: RoomObjectId) => {
     if (document.activeElement instanceof HTMLElement) {
@@ -334,6 +338,7 @@ export default function App() {
     [activeTrackId, isMusicPlaying]
   );
 
+  useEffect(()=>{if(salon!==null&&isMusicPlaying)toggleMusic()},[salon,isMusicPlaying,toggleMusic]);
   const toggleLighting = useCallback(() => {
     synthEngine.playClick();
     setLightingMood((prev) => {
@@ -501,6 +506,7 @@ export default function App() {
   // Global keyboard bindings
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if(document.querySelector("dialog[open]"))return;
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
@@ -569,8 +575,9 @@ export default function App() {
 
       {/* Title Screen: Live 3D Collector's Box + Left-Docked Editorial Card */}
       {phase === 'title' && (
-        <CollectorIntro
+        <CollectorIntro onSalon={()=>{enterRoom();setSalon(0)}}
           onStart={() => enterRoom()}
+          onStudio={() => enterRoom('recording-studio')}
           onDirectMiau={() => enterRoom('laptop-miau')}
         />
       )}
@@ -578,7 +585,15 @@ export default function App() {
       {/* Active Gameplay HUD */}
       {phase === 'playing' && !isArchiveOpen && (
         <>
-          <RoomHUD
+          {salon!==null && <Suspense fallback={<div className="fixed inset-0 z-50 bg-black/70 text-white grid place-items-center">Abriendo camerino...</div>}>
+            <Salon initial={salon} muted={isMuted} close={()=>setSalon(null)} action={n=>{
+              setSalon(null);
+              if(n===8)startRunwaySequence();
+              else if(n===2)openRhythmGame();
+              else openDressUpTab(n===0?'dress':n===1?'hair':n===4?'jewelry':'makeup');
+            }}/>
+          </Suspense>}
+          <RoomHUD onSalon={()=>{if(isMusicPlaying)toggleMusic();setSalon(0)}}
             hoveredObjectId={hoveredObjectId}
             selectedObjectId={selectedObjectId}
             activeWing={activeWing}

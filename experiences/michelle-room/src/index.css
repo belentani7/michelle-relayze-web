@@ -73,3 +73,26 @@
     transition-duration: 0.01ms !important;
   }
 }
+.session{position:fixed;inset:0;z-index:30;pointer-events:none;display:flex;align-items:center;padding:4vw;background:linear-gradient(90deg,#140811be,transparent 70%)}
+.session article{pointer-events:auto;background:#210e1df5;color:white;width:min(410px,100%);padding:0 22px 10px;border-radius:22px;overflow:auto;max-height:94dvh;border:1px solid #ffdfbc54;box-shadow:0 24px 70px #10020d77}
+.session header{position:relative;isolation:isolate;margin:0 -22px;padding:24px 22px 16px;display:flex;align-items:end;height:clamp(155px,32vh,310px)}
+.session img,.session header:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;z-index:-2}
+.session header:after{content:'';background:linear-gradient(90deg,#1d081bec,transparent 90%),linear-gradient(transparent 62%,#210e1d);z-index:-1}
+.session small{font:600 10px system-ui;letter-spacing:.16em}
+.session h1{font:normal clamp(40px,7vh,65px)/.93 Georgia;letter-spacing:-.035em;margin-top:10px}
+.session i{color:#ffdcbb}
+.session p{font:italic 23px Georgia;margin:12px 0 6px}
+.session button{cursor:pointer;min-height:44px}
+.session article>div>button:not(.underline){flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #ffdfbc70;border-radius:30px;font:600 13px system-ui}
+.session button[data-start]{background:#ffdfbc;color:#301228}
+.session button:hover{filter:brightness(1.12);text-decoration:underline}
+@media(max-width:700px){.session{align-items:end;justify-content:center;padding:10px 10px max(10px,env(safe-area-inset-bottom))}.session header{height:150px}.session article{padding-inline:16px}.session header{margin-inline:-16px}}
+@media(prefers-reduced-motion:no-preference){.session article{animation:sessionIn .6s ease-out}@keyframes sessionIn{from{opacity:0;transform:translateY(12px)}}}
+
+.session header{overflow:hidden}
+.session header img{left:auto;width:74%;object-position:center 22%;mask-image:linear-gradient(90deg,transparent,black 38%)}
+.session header:after{background:linear-gradient(90deg,#1d081bf0,transparent 71%),linear-gradient(transparent 65%,#210e1d)}
+.session article>div:last-child{justify-content:start;column-gap:18px}
+.session article>div:last-child nav{order:3;flex-basis:100%}
+.session article>div:last-child button{font-size:13px}
+@media(max-width:700px){.session header img{object-position:center 25%}.session header{padding-left:16px}.session h1{font-size:40px}}
