@@ -28,7 +28,7 @@ export const CAMERA_PRESETS: Record<
   { position: [number, number, number]; target: [number, number, number] }
 > = {
   'box-intro': { position: [0.0, 2.15, 7.6], target: [0.0, 1.65, -0.2] },
-  overview: { position: [10.4, 6.8, 11.4], target: [1.6, 1.65, 0.25] },
+  overview: { position: [9.2, 5.8, 12.4], target: [2.5, 1.7, -0.15] },
   'music-table': { position: [-1.45, 1.72, 1.52], target: [-3.32, 0.96, 0.56] },
   wardrobe: { position: [-1.1, 2.4, 2.1], target: [-3.9, 1.7, -2.0] },
   vanity: { position: [1.5, 2.1, 2.2], target: [3.6, 1.4, -1.6] },
@@ -40,10 +40,10 @@ export const CAMERA_PRESETS: Record<
   'desk-miau': { position: [1.4, 2.2, 2.7], target: [3.7, 1.25, -0.3] },
   'grand-foyer': { position: [11.2, 3.8, 7.6], target: [7.6, 1.85, -1.2] },
   'rooftop-pool': { position: [11.8, 6.3, 6.4], target: [7.9, 3.25, -0.8] },
-  runway: { position: [3.2, 2.25, 8.6], target: [0.0, 1.32, 1.8] },
+  runway: { position: [0.9, 2.3, 9.0], target: [0.0, 1.3, 2.0] },
   coronation: { position: [0.0, 1.72, 1.52], target: [0.0, 1.25, -0.4] },
   'dog-corner': { position: [-0.35, 1.15, 1.82], target: [-1.05, 0.34, 0.35] },
-  'studio-booth': { position: [10.4, 2.85, 9.8], target: [6.8, 1.25, 5.4] },
+  'studio-booth': { position: [10.7, 3.0, 9.4], target: [6.9, 1.2, 4.9] },
 };
 
 export const DISCOGRAPHY: TrackEntry[] = [

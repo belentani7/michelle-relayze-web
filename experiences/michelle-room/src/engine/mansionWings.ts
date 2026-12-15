@@ -7,6 +7,7 @@ import {
 } from './shaders';
 import {
   createCollectorPedimentTexture,
+  createMarbleFloorTexture,
   createPhotocallTexture,
   createPoolTileTexture,
   createQueenDollsNeonTexture,
@@ -76,11 +77,18 @@ export function buildMansionWings(
   const photocallTex = registerTex(createPhotocallTexture(anisotropy));
   const poolTileTex = registerTex(createPoolTileTexture(anisotropy));
   const barcelonaSkyTex = registerTex(createSkylineTexture(anisotropy));
+  const wingMarbleTex = registerTex(createMarbleFloorTexture(anisotropy));
+  const wingMarbleMat = new THREE.MeshStandardMaterial({
+    color: 0xe9bfd5,
+    map: wingMarbleTex,
+    roughness: 0.28,
+    metalness: 0.07,
+  });
 
   // ==================== 1. GRAND FOYER & SWEEPING STAIRCASE (EAST WING) ====================
   const foyerFloor = new THREE.Mesh(
     new THREE.BoxGeometry(6.0, 0.2, 7.4),
-    new THREE.MeshStandardMaterial({ color: 0xfff5fa, roughness: 0.24, metalness: 0.08 })
+    wingMarbleMat
   );
   foyerFloor.position.set(8.1, -0.1, -0.7);
   foyerFloor.receiveShadow = true;
@@ -90,6 +98,92 @@ export function buildMansionWings(
   foyerBackWall.position.set(8.1, 2.55, -4.3);
   foyerBackWall.receiveShadow = true;
   wingsGroup.add(foyerBackWall);
+
+  // Foyer architectural panelling: marble wainscot, champagne chair rail,
+  // tall gilded wall frames, crown cornice and crystal sconces.
+  const foyerWainscot = new THREE.Mesh(new THREE.BoxGeometry(5.86, 0.98, 0.06), wainscotMat);
+  foyerWainscot.position.set(8.1, 0.67, -4.16);
+  wingsGroup.add(foyerWainscot);
+
+  const foyerChairRail = new THREE.Mesh(new THREE.BoxGeometry(5.94, 0.07, 0.12), goldMat);
+  foyerChairRail.position.set(8.1, 1.18, -4.13);
+  wingsGroup.add(foyerChairRail);
+
+  const foyerBaseboard = new THREE.Mesh(new THREE.BoxGeometry(5.94, 0.12, 0.1), goldMat);
+  foyerBaseboard.position.set(8.1, 0.12, -4.13);
+  wingsGroup.add(foyerBaseboard);
+
+  const foyerCornice = new THREE.Mesh(new THREE.BoxGeometry(5.94, 0.16, 0.18), goldMat);
+  foyerCornice.position.set(8.1, 5.02, -4.12);
+  wingsGroup.add(foyerCornice);
+
+  const foyerPanelCenters = [5.95, 7.3, 8.65, 10.0];
+  const panelBarW = 0.045;
+  const panelDepth = 0.05;
+  for (const px of foyerPanelCenters) {
+    const panelW = 1.06;
+    const panelBottom = 1.46;
+    const panelTop = 4.84;
+    const panelH = panelTop - panelBottom;
+    const panelZ = -4.165;
+    const verticalBar = new THREE.BoxGeometry(panelBarW, panelH, panelDepth);
+    for (const side of [-1, 1]) {
+      const bar = new THREE.Mesh(verticalBar, goldMat);
+      bar.position.set(px + side * (panelW / 2), (panelBottom + panelTop) / 2, panelZ);
+      wingsGroup.add(bar);
+    }
+    const horizontalBar = new THREE.BoxGeometry(panelW, panelBarW, panelDepth);
+    for (const y of [panelBottom, panelTop]) {
+      const bar = new THREE.Mesh(horizontalBar, goldMat);
+      bar.position.set(px, y, panelZ);
+      wingsGroup.add(bar);
+    }
+  }
+
+  const sconceCrystalMat = new THREE.MeshStandardMaterial({
+    color: 0xfff4dc,
+    emissive: new THREE.Color(0xffd3a0),
+    emissiveIntensity: 0.95,
+    roughness: 0.18,
+  });
+  for (const sx of [6.62, 9.32]) {
+    for (const sy of [2.05, 4.5]) {
+      const sconceBack = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.09, 0.09, 0.03, 16),
+        goldMat
+      );
+      sconceBack.rotation.x = Math.PI / 2;
+      sconceBack.position.set(sx, sy, -4.13);
+      wingsGroup.add(sconceBack);
+      const sconceArm = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.2, 8), goldMat);
+      sconceArm.position.set(sx, sy + 0.11, -4.04);
+      wingsGroup.add(sconceArm);
+      const sconceCrystal = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.075, 0),
+        sconceCrystalMat
+      );
+      sconceCrystal.position.set(sx, sy + 0.25, -4.02);
+      wingsGroup.add(sconceCrystal);
+    }
+  }
+
+  // Foyer crystal pendant suspended beneath the terrace ceiling
+  const foyerPendant = new THREE.Group();
+  foyerPendant.position.set(8.1, 2.56, -1.05);
+  const pendantChain = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.28, 8), goldMat);
+  pendantChain.position.y = -0.14;
+  foyerPendant.add(pendantChain);
+  const pendantRing = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.022, 8, 24), goldMat);
+  pendantRing.rotation.x = Math.PI / 2;
+  pendantRing.position.y = -0.32;
+  foyerPendant.add(pendantRing);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const drop = new THREE.Mesh(new THREE.OctahedronGeometry(0.05, 0), sconceCrystalMat);
+    drop.position.set(Math.cos(a) * 0.34, -0.4, Math.sin(a) * 0.34);
+    foyerPendant.add(drop);
+  }
+  wingsGroup.add(foyerPendant);
 
   // Archway columns connecting Main Suite to Grand Foyer
   for (const colZ of [-3.9, 1.9]) {
@@ -197,7 +291,7 @@ export function buildMansionWings(
   }
 
   // Terrace Deck Slabs framing recessed Pool Basin (x: 6.2..9.6, z: -1.8..1.2)
-  const deckMat = new THREE.MeshStandardMaterial({ color: 0xfff3fa, roughness: 0.25, metalness: 0.06 });
+  const deckMat = wingMarbleMat;
   const deckNorth = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.22, 2.3), deckMat);
   deckNorth.position.set(8.1, terraceY, -3.0);
   terraceGroup.add(deckNorth);
@@ -303,6 +397,51 @@ export function buildMansionWings(
   );
   skyPanel.position.y = 1.6;
   panoramaGroup.add(skyPanel);
+
+  // Gilded loggia frame + mullions so the panorama reads as a grand open
+  // terrace window instead of a floating rectangular backdrop.
+  const loggiaZ = 0.16;
+  const loggiaTop = new THREE.Mesh(new THREE.BoxGeometry(11.94, 0.26, 0.44), goldMat);
+  loggiaTop.position.set(0, 5.48, loggiaZ);
+  panoramaGroup.add(loggiaTop);
+  const loggiaSill = new THREE.Mesh(new THREE.BoxGeometry(11.94, 0.28, 0.44), goldMat);
+  loggiaSill.position.set(0, -2.3, loggiaZ);
+  panoramaGroup.add(loggiaSill);
+  for (const px of [-5.98, -2.96, 0, 2.96, 5.98]) {
+    const pilaster = new THREE.Mesh(
+      new THREE.BoxGeometry(px === 0 ? 0.14 : 0.22, 7.78, 0.42),
+      goldMat
+    );
+    pilaster.position.set(px, 1.6, loggiaZ);
+    panoramaGroup.add(pilaster);
+  }
+  const loggiaTransom = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.1, 0.28), goldMat);
+  loggiaTransom.position.set(0, 3.7, loggiaZ - 0.02);
+  panoramaGroup.add(loggiaTransom);
+
+  // Warm cove light tucked under the loggia cornice
+  const coveStrip = new THREE.Mesh(
+    new THREE.BoxGeometry(11.2, 0.045, 0.06),
+    new THREE.MeshBasicMaterial({ color: 0xffd9a8 })
+  );
+  coveStrip.position.set(0, 5.32, 0.36);
+  panoramaGroup.add(coveStrip);
+
+  // Velvet drapes framing the outer edges of the loggia
+  for (const side of [-1, 1]) {
+    for (let p = 0; p < 3; p++) {
+      const drape = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.15, 0.21, 7.1, 12),
+        velvetPinkMat
+      );
+      drape.position.set(side * (5.62 + p * 0.16), 1.55, 0.42 - p * 0.06);
+      panoramaGroup.add(drape);
+    }
+    const tie = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.03, 8, 18), goldMat);
+    tie.rotation.x = Math.PI / 2;
+    tie.position.set(side * 5.78, 0.35, 0.36);
+    panoramaGroup.add(tie);
+  }
 
   // Extruded W-Hotel inspired 3D sail + illuminated spire
   const sailShape = new THREE.Shape();
@@ -667,18 +806,19 @@ export function buildMansionWings(
   }
   studioGroup.add(consoleGroup);
 
-  // Photography Softbox Stand & Seamless Pink Backdrop
+  // Photography Softbox Stand & Seamless Pink Backdrop, tucked against the
+  // rear wall so it frames the studio instead of blocking the camera view.
   const photoBackdrop = new THREE.Mesh(
     new THREE.BoxGeometry(1.7, 2.25, 0.12),
     new THREE.MeshBasicMaterial({ map: photocallTex })
   );
-  photoBackdrop.position.set(1.25, 1.15, 1.25);
-  photoBackdrop.rotation.y = Math.PI;
+  photoBackdrop.position.set(1.66, 1.15, -1.5);
+  photoBackdrop.rotation.y = 0.3;
   studioGroup.add(photoBackdrop);
 
   const softboxGroup = new THREE.Group();
-  softboxGroup.position.set(2.1, 0.045, 0.45);
-  softboxGroup.lookAt(1.25, 1.1, 1.25);
+  softboxGroup.position.set(2.02, 0.045, 0.3);
+  softboxGroup.lookAt(1.66, 1.1, -1.5);
   const softPole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.04, 1.65, 8), goldMat);
   softPole.position.y = 0.82;
   softboxGroup.add(softPole);

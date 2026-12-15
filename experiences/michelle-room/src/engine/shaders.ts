@@ -409,6 +409,57 @@ export function createVolumetricBeamMaterial(colorHex: number): THREE.ShaderMate
 }
 
 /**
+ * Infinite editorial studio backdrop: deep midnight plum fading to a soft
+ * Rosa Reina horizon glow, so the dollhouse floats in a lit fashion set
+ * instead of a flat background color. Tuned per lighting mood.
+ */
+export function createStudioBackdropMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uTopColor: { value: new THREE.Color(0x1a0b14) },
+      uMidColor: { value: new THREE.Color(0x3a142a) },
+      uBottomColor: { value: new THREE.Color(0x6b264e) },
+    },
+    vertexShader: `
+      varying vec3 vWorldDir;
+      void main() {
+        vWorldDir = normalize((modelMatrix * vec4(position, 0.0)).xyz);
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uTopColor;
+      uniform vec3 uMidColor;
+      uniform vec3 uBottomColor;
+      varying vec3 vWorldDir;
+
+      void main() {
+        vec3 dir = normalize(vWorldDir);
+        float h = clamp(dir.y * 1.25 + 0.42, 0.0, 1.0);
+        vec3 col = mix(uBottomColor, uMidColor, smoothstep(0.0, 0.46, h));
+        col = mix(col, uTopColor, smoothstep(0.42, 1.0, h));
+
+        // Soft studio glow band near the horizon, behind the mansion
+        float band = exp(-pow((dir.y - 0.08) * 4.6, 2.0));
+        col += uBottomColor * band * 0.22;
+
+        // Very gentle dither to prevent banding on low-bit displays
+        float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+        col += grain * 0.012;
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+  });
+}
+
+/**
  * Custom GLSL twinkling Rosa Reina & champagne-gold glitter dust shader (fashion glamour, no galaxies).
  */
 export function createSparklePointsMaterial(): THREE.ShaderMaterial {

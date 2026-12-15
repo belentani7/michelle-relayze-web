@@ -21,7 +21,11 @@ import type {
 import { GlamCompanionDog } from './companionDog';
 import { type AvatarAnimationMode, MichelleDollAvatar } from './michelleAvatar';
 import { type BuiltRoom, buildMichelleRoom } from './roomBuilder';
-import { type GlitterUniformHandle, OpticalLiquidChromaticShader } from './shaders';
+import {
+  createStudioBackdropMaterial,
+  type GlitterUniformHandle,
+  OpticalLiquidChromaticShader,
+} from './shaders';
 import {
   createCDCoverTexture,
   createContactShadowTexture,
@@ -121,6 +125,9 @@ export class QueenStage {
   private composer: EffectComposer | null = null;
   private bloomPass: UnrealBloomPass | null = null;
   private opticalPass: ShaderPass | null = null;
+  private backdropMat: THREE.ShaderMaterial;
+  private backdropMesh: THREE.Mesh;
+  private stageBaseGroup: THREE.Group;
 
   private cdTextures: Record<SynthTrackId, THREE.CanvasTexture>;
 
@@ -141,7 +148,7 @@ export class QueenStage {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.94;
+    this.renderer.toneMappingExposure = 0.92;
     const pixelRatio = this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
@@ -157,13 +164,21 @@ export class QueenStage {
 
     // Scene & Horizon Fog
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x280e1e);
-    this.scene.fog = new THREE.FogExp2(0x280e1e, 0.017);
+    this.scene.background = new THREE.Color(0x1a0b14);
+    this.scene.fog = new THREE.FogExp2(0x2b0f22, 0.0145);
 
-    // Studio Environment Reflections (RoomEnvironment)
+    // Infinite gradient photo-studio backdrop behind the floating dollhouse
+    this.backdropMat = createStudioBackdropMaterial();
+    this.backdropMesh = new THREE.Mesh(new THREE.SphereGeometry(60, 32, 16), this.backdropMat);
+    this.backdropMesh.renderOrder = -10;
+    this.scene.add(this.backdropMesh);
+
+    // Studio Environment Reflections (RoomEnvironment), tempered so pastel
+    // surfaces keep their saturation instead of washing out to white.
     const pmremGenerator = new THREE.PMREMGenerator(this.renderer);
     this.envMapTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environment = this.envMapTex;
+    this.scene.environmentIntensity = 0.26;
     pmremGenerator.dispose();
 
     // Camera & Initial Box or Overview Framing
@@ -220,11 +235,11 @@ export class QueenStage {
       true
     );
 
-    // 3-Point Warm/Cool Studio Lighting
-    this.hemiLight = new THREE.HemisphereLight(0xffe6f4, 0x3b182e, 1.0);
+    // 3-Point Warm/Cool Studio Lighting (calibrated for ACES + pastel PBR)
+    this.hemiLight = new THREE.HemisphereLight(0xffe6f4, 0x2a1122, 0.26);
     this.scene.add(this.hemiLight);
 
-    this.keyLight = new THREE.DirectionalLight(0xfff1dc, 1.6);
+    this.keyLight = new THREE.DirectionalLight(0xfff1dc, 0.58);
     this.keyLight.position.set(7.5, 10.5, 7.5);
     this.keyLight.castShadow = !this.isSoftwareGl;
     this.keyLight.shadow.mapSize.set(1024, 1024);
@@ -236,13 +251,14 @@ export class QueenStage {
     this.keyLight.shadow.normalBias = 0.02;
     this.scene.add(this.keyLight);
 
-    this.rimLight = new THREE.DirectionalLight(0xff6bc1, 0.75);
+    this.rimLight = new THREE.DirectionalLight(0xff7ec6, 0.42);
     this.rimLight.position.set(-6, 5.5, -5);
     this.scene.add(this.rimLight);
 
-    this.stageSpotLight = new THREE.SpotLight(0xffd6ec, 1.9, 18, Math.PI / 4.5, 0.45, 1.3);
+    this.stageSpotLight = new THREE.SpotLight(0xffd6ec, 0.55, 16, Math.PI / 4.5, 0.5, 1.35);
     this.stageSpotLight.position.set(0, 4.6, 3.2);
     this.stageSpotLight.target.position.set(0, 1.1, 0.4);
+    this.stageSpotLight.castShadow = false;
     this.scene.add(this.stageSpotLight);
     this.scene.add(this.stageSpotLight.target);
 
@@ -259,6 +275,48 @@ export class QueenStage {
       pixelRatio
     );
     this.scene.add(this.builtRoom.roomGroup);
+
+    // Grounding runway plinth: a dark lacquered editorial stage disc with a
+    // champagne-gold rim so the whole dollhouse sits inside a lit fashion set
+    // rather than floating in empty space.
+    this.stageBaseGroup = new THREE.Group();
+    const stageLacquer = new THREE.MeshPhysicalMaterial({
+      color: 0x1c0a18,
+      roughness: 0.3,
+      metalness: 0.4,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.24,
+      envMapIntensity: 0.65,
+    });
+    const stageDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(12.9, 13.15, 0.34, 80),
+      stageLacquer
+    );
+    stageDisc.position.set(2.4, -0.39, 0.9);
+    stageDisc.receiveShadow = true;
+    this.stageBaseGroup.add(stageDisc);
+
+    const stageRimMat = new THREE.MeshStandardMaterial({
+      color: 0xd4af37,
+      roughness: 0.22,
+      metalness: 0.92,
+    });
+    const stageRim = new THREE.Mesh(
+      new THREE.TorusGeometry(12.92, 0.036, 10, 120),
+      stageRimMat
+    );
+    stageRim.rotation.x = Math.PI / 2;
+    stageRim.position.set(2.4, -0.215, 0.9);
+    this.stageBaseGroup.add(stageRim);
+
+    const stageInnerRim = new THREE.Mesh(
+      new THREE.TorusGeometry(9.6, 0.018, 8, 96),
+      new THREE.MeshBasicMaterial({ color: 0xff7ec6, transparent: true, opacity: 0.55 })
+    );
+    stageInnerRim.rotation.x = Math.PI / 2;
+    stageInnerRim.position.set(2.4, -0.216, 0.9);
+    this.stageBaseGroup.add(stageInnerRim);
+    this.scene.add(this.stageBaseGroup);
 
     this.cdTextures = {
       'la-gata-coqueta': createCDCoverTexture('la-gata-coqueta', anisotropy),
@@ -323,9 +381,9 @@ export class QueenStage {
 
       this.bloomPass = new UnrealBloomPass(
         new THREE.Vector2(Math.floor(width / 2), Math.floor(height / 2)),
-        0.34,
-        0.48,
-        0.82
+        0.18,
+        0.3,
+        0.95
       );
       this.composer.addPass(this.bloomPass);
 
@@ -464,33 +522,68 @@ export class QueenStage {
   }
 
   private applyLightingMood(mood: LightingMood) {
+    const fog = this.scene.fog as THREE.FogExp2;
+    const backdropTop = this.backdropMat.uniforms.uTopColor.value as THREE.Color;
+    const backdropMid = this.backdropMat.uniforms.uMidColor.value as THREE.Color;
+    const backdropBottom = this.backdropMat.uniforms.uBottomColor.value as THREE.Color;
+
     if (mood === 'daylight') {
-      this.scene.background = new THREE.Color(0x3a142a);
-      (this.scene.fog as THREE.FogExp2).color.setHex(0x3a142a);
-      this.hemiLight.intensity = 0.78;
-      this.keyLight.intensity = 1.15;
+      // Soft editorial morning: rose-plum studio, pearl key light, blush rim
+      this.scene.background = new THREE.Color(0x22101c);
+      fog.color.setHex(0x2d1124);
+      fog.density = 0.0135;
+      backdropTop.setHex(0x170814);
+      backdropMid.setHex(0x35112a);
+      backdropBottom.setHex(0x7a2f5d);
+      this.renderer.toneMappingExposure = 0.82;
+      this.scene.environmentIntensity = 0.26;
+      this.hemiLight.color.setHex(0xffe6f4);
+      this.hemiLight.groundColor.setHex(0x2a1122);
+      this.hemiLight.intensity = 0.26;
       this.keyLight.color.setHex(0xfff1dc);
-      this.rimLight.intensity = 0.65;
+      this.keyLight.intensity = 0.58;
       this.rimLight.color.setHex(0xff7ec6);
-      this.stageSpotLight.intensity = 1.05;
+      this.rimLight.intensity = 0.4;
+      this.stageSpotLight.color.setHex(0xffd6ec);
+      this.stageSpotLight.intensity = 0.55;
     } else if (mood === 'cabaret') {
-      this.scene.background = new THREE.Color(0x160510);
-      (this.scene.fog as THREE.FogExp2).color.setHex(0x160510);
-      this.hemiLight.intensity = 0.48;
-      this.keyLight.intensity = 0.65;
+      // Velvet night: crimson shadows, hot magenta rim, theatrical spotlight
+      this.scene.background = new THREE.Color(0x0f040b);
+      fog.color.setHex(0x140510);
+      fog.density = 0.0165;
+      backdropTop.setHex(0x0b0309);
+      backdropMid.setHex(0x2b0920);
+      backdropBottom.setHex(0x7d1050);
+      this.renderer.toneMappingExposure = 0.88;
+      this.scene.environmentIntensity = 0.2;
+      this.hemiLight.color.setHex(0xffd2e8);
+      this.hemiLight.groundColor.setHex(0x1b0714);
+      this.hemiLight.intensity = 0.2;
       this.keyLight.color.setHex(0xffc7e2);
-      this.rimLight.intensity = 1.15;
+      this.keyLight.intensity = 0.42;
       this.rimLight.color.setHex(0xe0218a);
-      this.stageSpotLight.intensity = 1.85;
+      this.rimLight.intensity = 0.85;
+      this.stageSpotLight.color.setHex(0xff9ad4);
+      this.stageSpotLight.intensity = 1.05;
     } else {
-      this.scene.background = new THREE.Color(0x1e0816);
-      (this.scene.fog as THREE.FogExp2).color.setHex(0x1e0816);
-      this.hemiLight.intensity = 0.62;
-      this.keyLight.intensity = 1.02;
+      // Crown runway: champagne-gold key, warm amber rim, dusk horizon
+      this.scene.background = new THREE.Color(0x140811);
+      fog.color.setHex(0x1d0a15);
+      fog.density = 0.015;
+      backdropTop.setHex(0x10050e);
+      backdropMid.setHex(0x32111f);
+      backdropBottom.setHex(0x784a24);
+      this.renderer.toneMappingExposure = 0.88;
+      this.scene.environmentIntensity = 0.24;
+      this.hemiLight.color.setHex(0xfff2df);
+      this.hemiLight.groundColor.setHex(0x221019);
+      this.hemiLight.intensity = 0.24;
       this.keyLight.color.setHex(0xfff1d2);
-      this.rimLight.intensity = 1.2;
+      this.keyLight.intensity = 0.54;
       this.rimLight.color.setHex(0xd4af37);
-      this.stageSpotLight.intensity = 1.95;
+      this.rimLight.intensity = 0.75;
+      this.stageSpotLight.color.setHex(0xffe6b8);
+      this.stageSpotLight.intensity = 1.05;
     }
   }
 
@@ -765,10 +858,10 @@ export class QueenStage {
       // Volumetric Spotlight Cones animation
       const beamStrength =
         this.avatarMode === 'runway'
-          ? 0.56
+          ? 0.46
           : this.activeMood === 'cabaret' || this.isMusicPlaying
-            ? 0.44 + energy.bass * 0.35
-            : 0.2;
+            ? 0.34 + energy.bass * 0.3
+            : 0.13;
       this.builtRoom.wings.volumetricBeamMats.forEach((mat, idx) => {
         mat.uniforms.uTime.value = elapsed + idx * 0.7;
         mat.uniforms.uIntensity.value = beamStrength;
@@ -792,11 +885,13 @@ export class QueenStage {
 
       // Stage spotlight & chandelier crystal motion
       if (this.isMusicPlaying) {
-        this.stageSpotLight.color.setHSL((elapsed * 0.18) % 1, 0.85, 0.72);
-        this.stageSpotLight.intensity = 2.2 + energy.bass * 2.4;
+        this.stageSpotLight.color.setHSL((elapsed * 0.18) % 1, 0.78, 0.66);
+        this.stageSpotLight.intensity = 0.9 + energy.bass * 0.9;
       } else if (this.activeMood === 'daylight') {
         this.stageSpotLight.color.setHex(0xffd6ec);
       }
+
+      this.backdropMat.uniforms.uTime.value = elapsed;
 
       for (const spot of this.builtRoom.stageSpotMeshes) {
         const mat = spot.material as THREE.MeshStandardMaterial;
@@ -841,8 +936,8 @@ export class QueenStage {
             : 0.0018;
       }
       if (this.bloomPass) {
-        this.bloomPass.strength =
-          this.activeMood === 'cabaret' ? 0.44 : this.avatarMode === 'runway' ? 0.42 : 0.3;
+        const baseBloom = this.activeMood === 'cabaret' ? 0.26 : this.activeMood === 'runway' ? 0.24 : 0.18;
+        this.bloomPass.strength = this.avatarMode === 'runway' ? baseBloom + 0.05 : baseBloom;
       }
     }
 
@@ -872,6 +967,19 @@ export class QueenStage {
     this.renderer.domElement.removeEventListener('webglcontextrestored', this.handleContextRestored);
     this.controls.dispose();
     this.composer?.dispose();
+    this.backdropMesh.geometry.dispose();
+    this.backdropMat.dispose();
+    this.stageBaseGroup.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.geometry.dispose();
+        const mat = child.material;
+        if (Array.isArray(mat)) {
+          mat.forEach((m) => m.dispose());
+        } else {
+          mat.dispose();
+        }
+      }
+    });
     this.avatar.dispose();
     this.companionDog.dispose();
     this.builtRoom.dispose();

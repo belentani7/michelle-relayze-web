@@ -99,13 +99,13 @@ export function buildMichelleRoom(
   const studioMirrorTex = registerTex(createStudioMirrorFallbackTexture(anisotropy));
 
   const wallMat = new THREE.MeshStandardMaterial({
-    color: 0xf5cde2,
-    roughness: 0.8,
+    color: 0xe3a9c8,
+    roughness: 0.82,
     metalness: 0.02,
   });
   const wainscotMat = new THREE.MeshStandardMaterial({
-    color: 0xfeeaf4,
-    roughness: 0.56,
+    color: 0xf6d8e9,
+    roughness: 0.58,
     metalness: 0.05,
   });
   const goldMat = new THREE.MeshStandardMaterial({
@@ -158,9 +158,9 @@ export function buildMichelleRoom(
   const floor = new THREE.Mesh(
     new THREE.BoxGeometry(10.4, 0.2, 7.4),
     new THREE.MeshStandardMaterial({
-      color: 0xffffff,
+      color: 0xefc8dc,
       map: floorTex,
-      roughness: 0.22,
+      roughness: 0.26,
       metalness: 0.08,
     })
   );
