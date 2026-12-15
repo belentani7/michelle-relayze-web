@@ -42,6 +42,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({ onClose, onJumpToObjec
           </button>
         </div>
 
+        <p className="mt-4 text-sm text-[#f6c3db]">Archivo editorial en revisión. La habitación y el avatar son interpretaciones artísticas; el sonido interactivo no es el máster oficial.</p>
         {/* Discography Section */}
         <section className="mt-8">
           <h2 className="flex items-center gap-2 font-display text-2xl font-semibold text-[#f7e7ce]">

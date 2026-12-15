@@ -94,6 +94,7 @@ export const MusicStudioModal: React.FC<MusicStudioModalProps> = ({
           <h2 className="mt-0.5 font-display text-xl sm:text-2xl font-bold text-[#fff9fc]">
             Cabina &amp; Mesa de Mezclas
           </h2>
+          <p className="mt-1 text-xs text-[#f6c3db]">Audio sintetizado del juego, no grabaciones oficiales.</p>
         </div>
 
         <button

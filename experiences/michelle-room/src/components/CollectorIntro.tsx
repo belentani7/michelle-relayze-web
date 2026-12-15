@@ -71,7 +71,7 @@ export const CollectorIntro: React.FC<CollectorIntroProps> = ({
           </div>
 
           <p className="mt-4 text-[11px] text-[#f6c3db]/70">
-            Miss T Supranational 2024 · Lima · Uruguay · Italia · Barcelona
+            Experiencia artística de ficción · Audio sintetizado · Edición en desarrollo
           </p>
         </div>
       </div>
