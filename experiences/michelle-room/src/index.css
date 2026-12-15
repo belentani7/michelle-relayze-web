@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+:root {
+  --queen-pink: #e0218a;
+  --queen-pink-deep: #b8156e;
+  --queen-blush: #f6c3db;
+  --queen-pearl: #fff9fc;
+  --queen-champagne: #f7e7ce;
+  --queen-gold: #d4af37;
+  --queen-midnight: #1a0b14;
+  --queen-surface: rgba(26, 11, 20, 0.88);
+  --queen-surface-light: rgba(255, 249, 252, 0.96);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #1a0b14;
+    color: #fff9fc;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .font-display {
+    font-family: "Playfair Display", Georgia, serif;
+  }
+
+  .font-editorial {
+    font-family: "Cormorant Garamond", Georgia, serif;
+  }
+
+  .font-mono-tabular {
+    font-family: "JetBrains Mono", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom sleek scrollbar for drawers & archive */
+.queen-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.queen-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.queen-scroll::-webkit-scrollbar-thumb {
+  background: rgba(224, 33, 138, 0.45);
+  border-radius: 3px;
+}
+
+.queen-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(224, 33, 138, 0.75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
