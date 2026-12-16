@@ -92,13 +92,14 @@ export function applyPinkGlitterShader<T extends THREE.MeshStandardMaterial>(
           float distCell = length(gFract - (rnd - 0.5) * 0.42);
           float inFlake = smoothstep(0.38, 0.12, distCell);
 
-          float twinkle = 0.55 + 0.45 * sin(uGlitterTime * (3.0 + rnd.x * 4.5) + rnd.y * 6.2831);
-          float specGlint = pow(max(dot(flakeNormal, viewDirG), 0.0), 14.0);
-          float sparkleMask = step(0.68, rnd.z) * inFlake * specGlint * twinkle;
+          float twinkle = 0.55 + 0.45 * sin(uGlitterTime * (2.2 + rnd.x * 3.1) + rnd.y * 6.2831);
+          float specGlint = pow(max(dot(flakeNormal, viewDirG), 0.0), 26.0);
+          // Seda fina: sólo unas pocas motas, sutiles, en los picos de luz.
+          float sparkleMask = step(0.86, rnd.z) * inFlake * specGlint * twinkle;
 
-          vec3 rainbowShift = mix(uGlitterColor, vec3(1.0, 0.96, 0.90), rnd.x);
-          float silkFresnel = pow(1.0 - abs(dot(normalize(vNormal), viewDirG)), 2.6) * 0.09;
-          totalEmissiveRadiance += rainbowShift * sparkleMask * uGlitterIntensity * (1.0 + uGlitterEnergy * 1.15);
+          vec3 rainbowShift = mix(uGlitterColor, vec3(1.0, 0.94, 0.86), rnd.x);
+          float silkFresnel = pow(1.0 - abs(dot(normalize(vNormal), viewDirG)), 3.0) * 0.05;
+          totalEmissiveRadiance += rainbowShift * sparkleMask * uGlitterIntensity * 0.45 * (1.0 + uGlitterEnergy * 0.6);
           totalEmissiveRadiance += uGlitterColor * silkFresnel;
         }`
       );
@@ -166,10 +167,10 @@ export function createLiquidOpticalGlassMaterial(
         float flow = sin(vLocalPos.y * 6.0 - uTime * 2.4 + vLocalPos.x * 3.0) * 0.5 + 0.5;
         vec3 chromatic = prismPalette(fresnel * 0.8 + flow * 0.28 + uTime * 0.12);
 
-        vec3 col = mix(uBaseColor, chromatic, 0.55 + fresnel * 0.42);
-        col += uEdgeColor * pow(fresnel, 2.8) * (0.75 + uEnergy * 0.6);
+        vec3 col = mix(uBaseColor * 0.55, chromatic * 0.7, 0.35 + fresnel * 0.35);
+        col += uEdgeColor * pow(fresnel, 3.2) * (0.22 + uEnergy * 0.25);
 
-        float alpha = clamp(0.32 + fresnel * 0.58, 0.28, 0.92);
+        float alpha = clamp(0.2 + fresnel * 0.42, 0.18, 0.72);
         gl_FragColor = vec4(col, alpha);
       }
     `,
@@ -213,7 +214,7 @@ export const OpticalLiquidChromaticShader = {
       vec2 toMouse = uv - uMouse;
       float mDist = length(toMouse);
       float wave = sin(mDist * 38.0 - uTime * 7.5) * exp(-mDist * 7.5) * uMouseRipple;
-      vec2 distortedUv = uv + normalize(toMouse + vec2(0.0001)) * wave * 0.0055;
+      vec2 distortedUv = uv + normalize(toMouse + vec2(0.0001)) * wave * 0.002;
 
       // Optical radial RGB chromatic aberration near frame edges
       vec2 dir = distortedUv - 0.5;
@@ -225,9 +226,9 @@ export const OpticalLiquidChromaticShader = {
       float b = texture2D(tDiffuse, distortedUv - shift).b;
       vec3 col = vec3(r, g, b);
 
-      // Soft warm-pink cinematic rim vignette
-      float vig = smoothstep(0.95, 0.34, length(dir));
-      col *= mix(0.84, 1.0, vig);
+      // Viñeta suave de galería: sólo hunde las esquinas, sin tocar el centro.
+      float vig = smoothstep(1.0, 0.34, length(dir));
+      col *= mix(0.94, 1.0, vig);
 
       gl_FragColor = vec4(col, 1.0);
     }
@@ -304,9 +305,9 @@ export function createPinkPoolWaterMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
-      uShallowColor: { value: new THREE.Color(0xff84c8) },
-      uDeepColor: { value: new THREE.Color(0x881054) },
-      uHighlightColor: { value: new THREE.Color(0xfff4d2) },
+      uShallowColor: { value: new THREE.Color(0x4fc7c0) },
+      uDeepColor: { value: new THREE.Color(0x0b4454) },
+      uHighlightColor: { value: new THREE.Color(0xfff1d6) },
     },
     vertexShader: `
       uniform float uTime;
@@ -350,8 +351,8 @@ export function createPinkPoolWaterMaterial(): THREE.ShaderMaterial {
         vec3 viewDir = normalize(cameraPosition - vWorldPos);
         float fresnel = pow(1.0 - max(viewDir.y, 0.0), 2.5);
 
-        vec3 col = base + uHighlightColor * (shimmer * 0.35 + fresnel * 0.45 + edgeGlow * 0.22);
-        gl_FragColor = vec4(col, 0.9);
+        vec3 col = base * 0.62 + uHighlightColor * (shimmer * 0.16 + fresnel * 0.22 + edgeGlow * 0.1);
+        gl_FragColor = vec4(col, 0.86);
       }
     `,
     transparent: true,
@@ -398,64 +399,13 @@ export function createVolumetricBeamMaterial(colorHex: number): THREE.ShaderMate
         float verticalFade = smoothstep(0.0, 0.72, vUv.y) * smoothstep(1.0, 0.85, vUv.y);
         float pulse = 0.88 + 0.12 * sin(uTime * 3.0 + vUv.y * 6.0);
         float alpha = rimFade * verticalFade * uIntensity * pulse;
-        gl_FragColor = vec4(uColor, clamp(alpha, 0.0, 0.55));
+        gl_FragColor = vec4(uColor, clamp(alpha * 0.5, 0.0, 0.28));
       }
     `,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
-  });
-}
-
-/**
- * Infinite editorial studio backdrop: deep midnight plum fading to a soft
- * Rosa Reina horizon glow, so the dollhouse floats in a lit fashion set
- * instead of a flat background color. Tuned per lighting mood.
- */
-export function createStudioBackdropMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      uTime: { value: 0 },
-      uTopColor: { value: new THREE.Color(0x1a0b14) },
-      uMidColor: { value: new THREE.Color(0x3a142a) },
-      uBottomColor: { value: new THREE.Color(0x6b264e) },
-    },
-    vertexShader: `
-      varying vec3 vWorldDir;
-      void main() {
-        vWorldDir = normalize((modelMatrix * vec4(position, 0.0)).xyz);
-        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-        gl_Position = projectionMatrix * mvPosition;
-      }
-    `,
-    fragmentShader: `
-      uniform float uTime;
-      uniform vec3 uTopColor;
-      uniform vec3 uMidColor;
-      uniform vec3 uBottomColor;
-      varying vec3 vWorldDir;
-
-      void main() {
-        vec3 dir = normalize(vWorldDir);
-        float h = clamp(dir.y * 1.25 + 0.42, 0.0, 1.0);
-        vec3 col = mix(uBottomColor, uMidColor, smoothstep(0.0, 0.46, h));
-        col = mix(col, uTopColor, smoothstep(0.42, 1.0, h));
-
-        // Soft studio glow band near the horizon, behind the mansion
-        float band = exp(-pow((dir.y - 0.08) * 4.6, 2.0));
-        col += uBottomColor * band * 0.22;
-
-        // Very gentle dither to prevent banding on low-bit displays
-        float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-        col += grain * 0.012;
-
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `,
-    side: THREE.BackSide,
-    depthWrite: false,
-    fog: false,
+    blending: THREE.NormalBlending,
+    side: THREE.FrontSide,
   });
 }
 
@@ -509,11 +459,10 @@ export function createSparklePointsMaterial(): THREE.ShaderMaterial {
         if (d > 0.5) discard;
 
         // 4-point + diagonal 8-point pink glitter star sparkle
-        float cross1 = max(0.0, 1.0 - abs(ruv.x) * 10.0) * max(0.0, 1.0 - abs(ruv.y) * 2.3)
-                     + max(0.0, 1.0 - abs(ruv.y) * 10.0) * max(0.0, 1.0 - abs(ruv.x) * 2.3);
-        float diag = max(0.0, 1.0 - abs(uv.x - uv.y) * 9.0) * max(0.0, 1.0 - abs(uv.x + uv.y) * 3.0);
-        float core = smoothstep(0.30, 0.0, d);
-        float alpha = clamp((core * 0.85 + (cross1 + diag * 0.45) * 0.78) * vTwinkle, 0.0, 1.0);
+        float cross1 = max(0.0, 1.0 - abs(ruv.x) * 14.0) * max(0.0, 1.0 - abs(ruv.y) * 3.0)
+                     + max(0.0, 1.0 - abs(ruv.y) * 14.0) * max(0.0, 1.0 - abs(ruv.x) * 3.0);
+        float core = smoothstep(0.22, 0.0, d);
+        float alpha = clamp((core * 0.55 + cross1 * 0.32) * vTwinkle * 0.5, 0.0, 1.0);
         gl_FragColor = vec4(vColor, alpha);
       }
     `,

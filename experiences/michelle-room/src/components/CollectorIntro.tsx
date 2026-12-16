@@ -12,7 +12,7 @@ export const CollectorIntro: React.FC<CollectorIntroProps> = ({
 }) => {
   return (
     <div
-      className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-end md:justify-center p-4 sm:p-8"
+      className="queen-intro pointer-events-none fixed inset-0 z-30 flex flex-col justify-end md:justify-center p-4 sm:p-8"
       role="dialog"
       aria-label="The Queen's Collection — Michelle Relayze"
     >

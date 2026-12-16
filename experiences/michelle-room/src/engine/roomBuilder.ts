@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import type { RoomObjectId } from '../types/queenhouse';
+import { PALETTE } from './artDirection';
 import { buildMansionWings, type BuiltMansionWings } from './mansionWings';
 import {
   applyPinkGlitterShader,
@@ -8,9 +9,11 @@ import {
   createSparklePointsMaterial,
 } from './shaders';
 import {
+  createBrushedMetalRoughnessTexture,
   createCDCoverTexture,
   createMarbleFloorTexture,
   createMarqueeTexture,
+  createPlasterBumpTexture,
   createPhotoFrameTexture,
   createQuiltedVelvetTexture,
   createSatinWeaveBumpTexture,
@@ -99,58 +102,70 @@ export function buildMichelleRoom(
   const studioMirrorTex = registerTex(createStudioMirrorFallbackTexture(anisotropy));
 
   const wallMat = new THREE.MeshStandardMaterial({
-    color: 0xe3a9c8,
-    roughness: 0.82,
+    color: PALETTE.plaster,
+    roughness: 0.9,
     metalness: 0.02,
+    bumpMap: registerTex(createPlasterBumpTexture(anisotropy)),
+    bumpScale: 0.02,
+    envMapIntensity: 0.4,
   });
   const wainscotMat = new THREE.MeshStandardMaterial({
-    color: 0xf6d8e9,
-    roughness: 0.58,
-    metalness: 0.05,
+    color: PALETTE.plasterLight,
+    roughness: 0.72,
+    metalness: 0.04,
+    envMapIntensity: 0.45,
   });
+  const brushedTex = registerTex(createBrushedMetalRoughnessTexture(anisotropy));
   const goldMat = new THREE.MeshStandardMaterial({
-    color: 0xd4af37,
-    roughness: 0.18,
+    color: PALETTE.gold,
+    roughness: 0.62,
     metalness: 0.92,
+    roughnessMap: brushedTex,
+    envMapIntensity: 1.3,
   });
   const pinkChromeMat = new THREE.MeshPhysicalMaterial({
-    color: 0xe0218a,
-    roughness: 0.14,
-    metalness: 0.72,
-    clearcoat: 1.0,
-    emissive: new THREE.Color(0x880a4f),
-    emissiveIntensity: 0.45,
+    color: PALETTE.roseDust,
+    roughness: 0.26,
+    metalness: 0.55,
+    clearcoat: 0.8,
+    emissive: new THREE.Color(0x4a0f30),
+    emissiveIntensity: 0.08,
   });
   const satinPinkMat = applyPinkGlitterShader(
     new THREE.MeshPhysicalMaterial({
-      color: 0xd85a9f,
-      roughness: 0.25,
+      color: PALETTE.roseDust,
+      roughness: 0.34,
       metalness: 0,
-      sheen: 0.95,
-      anisotropy: 0.45,
+      sheen: 0.85,
+      anisotropy: 0.4,
       bumpMap: satinWeaveTex,
       bumpScale: 0.008,
-      sheenColor: new THREE.Color(0xffd6ec),
+      sheenColor: new THREE.Color(0xf4c9dd),
+      envMapIntensity: 0.8,
     }),
-    { density: 48.0, intensity: 0.35, glitterColor: 0xffb3e3 }
+    { density: 48.0, intensity: 0.12, glitterColor: 0xffc6e4 }
   );
   const velvetPinkMat = applyPinkGlitterShader(
     new THREE.MeshPhysicalMaterial({
-      color: 0xd61f7f,
-      roughness: 0.72,
-      metalness: 0.06,
-      sheen: 1.0,
-      sheenColor: new THREE.Color(0xffa6d8),
+      color: 0x7d234f,
+      roughness: 0.78,
+      metalness: 0.04,
+      sheen: 0.8,
+      sheenColor: new THREE.Color(0xe9a9c9),
+      envMapIntensity: 0.5,
     }),
-    { density: 48.0, intensity: 1.05, glitterColor: 0xff94d6 }
+    { density: 48.0, intensity: 0.12, glitterColor: 0xffc6e4 }
   );
   const glitterMaterials: THREE.MeshStandardMaterial[] = [satinPinkMat, velvetPinkMat];
   const glassMat = new THREE.MeshPhysicalMaterial({
-    color: 0xffeef8,
-    roughness: 0.08,
-    metalness: 0.05,
+    color: 0xead9e2,
+    roughness: 0.06,
+    metalness: 0.1,
     transparent: true,
-    opacity: 0.34,
+    opacity: 0.22,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.05,
+    envMapIntensity: 1.3,
     depthWrite: false,
   });
 
@@ -158,31 +173,56 @@ export function buildMichelleRoom(
   const floor = new THREE.Mesh(
     new THREE.BoxGeometry(10.4, 0.2, 7.4),
     new THREE.MeshStandardMaterial({
-      color: 0xefc8dc,
+      color: 0xf2ebe5,
       map: floorTex,
-      roughness: 0.26,
-      metalness: 0.08,
+      roughness: 0.3,
+      metalness: 0.05,
+      // Reflejo del entorno moderado: el suelo acompaña, no compite con la figura.
+      envMapIntensity: 0.5,
     })
   );
   floor.position.set(0, -0.1, -0.7);
   floor.receiveShadow = true;
   roomGroup.add(floor);
 
-  const rug = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.05, 2.1, 0.03, 40),
-    velvetPinkMat
+  // Suelo de escena: la mansión deja de flotar en el vacío y refleja el entorno.
+  const stageGround = new THREE.Mesh(
+    new THREE.PlaneGeometry(80, 80),
+    new THREE.MeshStandardMaterial({
+      color: 0x140a12,
+      roughness: 0.46,
+      metalness: 0.35,
+    })
   );
+  stageGround.rotation.x = -Math.PI / 2;
+  stageGround.position.set(2.5, -0.205, 0.5);
+  roomGroup.add(stageGround);
+
+  // Alfombra de terciopelo vino profundo con ribete dorado: hace destacar el vestido rosa.
+  const rugMat = new THREE.MeshPhysicalMaterial({
+    color: 0x3a1226,
+    roughness: 0.94,
+    metalness: 0.02,
+    sheen: 0.5,
+    sheenRoughness: 0.7,
+    sheenColor: new THREE.Color(0xa4567c),
+  });
+  const rug = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.1, 0.03, 48), rugMat);
   rug.position.set(0, 0.018, 0.05);
   rug.receiveShadow = true;
   roomGroup.add(rug);
+  const rugBorder = new THREE.Mesh(new THREE.TorusGeometry(2.02, 0.014, 8, 72), goldMat);
+  rugBorder.rotation.x = Math.PI / 2;
+  rugBorder.position.set(0, 0.036, 0.05);
+  roomGroup.add(rugBorder);
 
   const runwayPlatform = new THREE.Mesh(
     new THREE.CylinderGeometry(0.75, 0.82, 0.06, 32),
     new THREE.MeshPhysicalMaterial({
-      color: 0xfff8fc,
-      roughness: 0.16,
-      metalness: 0.2,
-      clearcoat: 0.9,
+      color: PALETTE.marble,
+      roughness: 0.2,
+      metalness: 0.12,
+      clearcoat: 0.7,
     })
   );
   runwayPlatform.position.set(0, 0.045, -0.4);
@@ -223,6 +263,83 @@ export function buildMichelleRoom(
   const crownMoldingLeft = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 7.3), goldMat);
   crownMoldingLeft.position.set(-4.95, 4.32, -0.7);
   roomGroup.add(crownMoldingLeft);
+
+  // Molduras arquitectónicas: zócalo oscuro, friso dorado y pilastras con capitel.
+  const baseboardMat = new THREE.MeshStandardMaterial({ color: 0x2a1622, roughness: 0.55, metalness: 0.08 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xe6d9d2, roughness: 0.62, metalness: 0.04 });
+
+  const backBaseboard = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.16, 0.08), baseboardMat);
+  backBaseboard.position.set(0, 0.08, -4.14);
+  roomGroup.add(backBaseboard);
+  const leftBaseboard = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 7.2), baseboardMat);
+  leftBaseboard.position.set(-4.95, 0.08, -0.7);
+  roomGroup.add(leftBaseboard);
+
+  const backRail = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.055, 0.07), goldMat);
+  backRail.position.set(0, 1.17, -4.14);
+  roomGroup.add(backRail);
+  const leftRail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.055, 7.2), goldMat);
+  leftRail.position.set(-4.95, 1.17, -0.7);
+  roomGroup.add(leftRail);
+
+  for (const px of [-4.35, -1.45, 1.25, 4.55]) {
+    const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.02, 0.1), trimMat);
+    pilaster.position.set(px, 2.75, -4.15);
+    roomGroup.add(pilaster);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.14), goldMat);
+    cap.position.set(px, 4.2, -4.1);
+    roomGroup.add(cap);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.14), trimMat);
+    foot.position.set(px, 1.28, -4.1);
+    roomGroup.add(foot);
+  }
+  for (const pz of [-3.75, 2.35]) {
+    const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.02, 0.16), trimMat);
+    pilaster.position.set(-4.97, 2.75, pz);
+    roomGroup.add(pilaster);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.24), goldMat);
+    cap.position.set(-4.92, 4.2, pz);
+    roomGroup.add(cap);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.22), trimMat);
+    foot.position.set(-4.92, 1.28, pz);
+    roomGroup.add(foot);
+  }
+
+  // Apliques de pared: brazo dorado + tulipa de cristal esmerilado encendida.
+  const sconceGlassMat = new THREE.MeshStandardMaterial({
+    color: 0xfff0dc,
+    emissive: new THREE.Color(0xffd6a8),
+    emissiveIntensity: 0.9,
+    roughness: 0.28,
+  });
+  const addBackSconce = (x: number, y: number) => {
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 16), goldMat);
+    plate.rotation.x = Math.PI / 2;
+    plate.position.set(x, y, -4.16);
+    roomGroup.add(plate);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.14), goldMat);
+    arm.position.set(x, y, -4.06);
+    roomGroup.add(arm);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.045, 0.19, 12, 1, true), sconceGlassMat);
+    cup.position.set(x, y + 0.12, -3.98);
+    roomGroup.add(cup);
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), sconceGlassMat);
+    glow.position.set(x, y + 0.17, -3.98);
+    roomGroup.add(glow);
+  };
+  addBackSconce(-3.72, 2.4);
+  addBackSconce(0.95, 2.45);
+
+  const leftPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 16), goldMat);
+  leftPlate.rotation.z = Math.PI / 2;
+  leftPlate.position.set(-4.97, 2.4, -2.55);
+  roomGroup.add(leftPlate);
+  const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.035, 0.035), goldMat);
+  leftArm.position.set(-4.87, 2.4, -2.55);
+  roomGroup.add(leftArm);
+  const leftCup = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.045, 0.19, 12, 1, true), sconceGlassMat);
+  leftCup.position.set(-4.79, 2.52, -2.55);
+  roomGroup.add(leftCup);
 
   // 3. Arched French Window with Barcelona Skyline & Sheer Curtains
   const windowGroup = new THREE.Group();
@@ -289,9 +406,10 @@ export function buildMichelleRoom(
       new THREE.OctahedronGeometry(0.065, 0),
       new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
-        emissive: new THREE.Color(0xffc0e3),
-        emissiveIntensity: 0.65,
-        roughness: 0.08,
+        emissive: new THREE.Color(0xffd9ec),
+        emissiveIntensity: 0.25,
+        roughness: 0.06,
+        metalness: 0.1,
         clearcoat: 1.0,
       })
     );
@@ -427,8 +545,8 @@ export function buildMichelleRoom(
   const playerBase = new THREE.Mesh(
     new THREE.BoxGeometry(0.56, 0.18, 0.42),
     new THREE.MeshPhysicalMaterial({
-      color: 0xff77c2,
-      roughness: 0.18,
+      color: 0xc24586,
+      roughness: 0.24,
       metalness: 0.15,
       transparent: true,
       opacity: 0.85,
@@ -544,10 +662,10 @@ export function buildMichelleRoom(
   rail.position.set(0, 2.35, -0.05);
   wardrobeGroup.add(rail);
 
-  const gownColors = [0xe0218a, 0xd4af37, 0xf6c3db, 0x9b1148];
+  const gownColors = [0xb0346f, 0xb9924a, 0xd9a7be, 0x6e1c45];
   gownColors.forEach((hex, idx) => {
     const xPos = -0.48 + idx * 0.32;
-    const gownMat = new THREE.MeshPhysicalMaterial({ color: hex, roughness: 0.32, sheen: 0.85 });
+    const gownMat = new THREE.MeshPhysicalMaterial({ color: hex, roughness: 0.4, sheen: 0.7 });
 
     const hook = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.14, 6), goldMat);
     hook.position.set(xPos, 2.28, -0.05);
@@ -600,7 +718,7 @@ export function buildMichelleRoom(
       new THREE.MeshStandardMaterial({
         color: 0xfff4d2,
         emissive: new THREE.Color(0xffe7a8),
-        emissiveIntensity: 0.95,
+        emissiveIntensity: 0.55,
       })
     );
     bulb.position.set(b * 0.22, 1.82, -0.2);
@@ -612,8 +730,8 @@ export function buildMichelleRoom(
     new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
       map: studioMirrorTex,
-      metalness: 0.35,
-      roughness: 0.08,
+      metalness: 0.55,
+      roughness: 0.1,
       clearcoat: 1.0,
     })
   );
@@ -624,11 +742,11 @@ export function buildMichelleRoom(
   const pearlTray = new THREE.Mesh(
     new THREE.BoxGeometry(0.32, 0.016, 0.18),
     new THREE.MeshPhysicalMaterial({
-      color: 0xfff6fa,
-      roughness: 0.14,
-      metalness: 0.05,
-      clearcoat: 0.9,
-      sheen: 0.5,
+      color: 0xe8d9e0,
+      roughness: 0.22,
+      metalness: 0.1,
+      clearcoat: 0.7,
+      sheen: 0.3,
     })
   );
   pearlTray.position.set(-0.26, 0.898, 0.14);
@@ -704,7 +822,7 @@ export function buildMichelleRoom(
 
   const perfume = new THREE.Mesh(
     new THREE.OctahedronGeometry(0.09, 0),
-    new THREE.MeshPhysicalMaterial({ color: 0xf6c3db, roughness: 0.08, clearcoat: 1 })
+    new THREE.MeshPhysicalMaterial({ color: PALETTE.crystal, roughness: 0.1, clearcoat: 1, envMapIntensity: 1.2 })
   );
   perfume.position.set(0.38, 0.98, 0.12);
   vanityGroup.add(perfume);
@@ -729,18 +847,22 @@ export function buildMichelleRoom(
       clipBias: 0.003,
       textureWidth: 512,
       textureHeight: 512,
-      color: 0xfbe5f2,
+      color: 0xd9ccd2,
     });
     archGlass = reflector;
   } else {
     archGlass = new THREE.Mesh(
       new THREE.PlaneGeometry(1.2, 2.18),
+      // Espejo de respaldo (equipos sin GPU): rugosidad media y sin reflejo especular
+      // del entorno, para que la textura del espejo no se llene de un manchón blanco.
       new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
         map: studioMirrorTex,
-        metalness: 0.35,
-        roughness: 0.08,
-        clearcoat: 1.0,
+        metalness: 0.15,
+        roughness: 0.42,
+        clearcoat: 0.25,
+        clearcoatRoughness: 0.4,
+        envMapIntensity: 0.18,
       })
     );
   }
@@ -760,10 +882,10 @@ export function buildMichelleRoom(
   const displayBackPanel = new THREE.Mesh(
     new THREE.BoxGeometry(1.52, 2.28, 0.06),
     new THREE.MeshPhysicalMaterial({
-      color: 0xffeef8,
-      roughness: 0.22,
-      metalness: 0.05,
-      clearcoat: 0.5,
+      color: 0x4a2c3c,
+      roughness: 0.5,
+      metalness: 0.15,
+      clearcoat: 0.4,
     })
   );
   displayBackPanel.position.set(0, 1.18, -0.18);
@@ -776,19 +898,19 @@ export function buildMichelleRoom(
   // Two Illuminated Floating Wig Shelves + 4 Sculpted Mannequin Hair Busts
   const shelfY = [1.85, 1.28];
   const wigPalette = [
-    [0xdfb04c, 0xf6dc8c], // Signature Blonde Waves
-    [0xf472b6, 0xffcbe6], // Rose Couture
-    [0xc9933b, 0xf7df92], // Honey Blonde
-    [0xfff5d1, 0xe8b86d], // Platinum Pearl
+    [0xd9b77a, 0xf4e4bd], // Signature Blonde Waves
+    [0xc76a93, 0xf0c4d9], // Rose Couture
+    [0xb58a52, 0xe8d2a0], // Honey Blonde
+    [0xe8dcc6, 0xcfa86a], // Platinum Pearl
   ];
   shelfY.forEach((sy, sIdx) => {
     const shelf = new THREE.Mesh(
       new THREE.BoxGeometry(1.36, 0.05, 0.34),
       new THREE.MeshPhysicalMaterial({
-        color: 0xfff5fa,
-        emissive: new THREE.Color(0xffb6dc),
-        emissiveIntensity: 0.22,
-        roughness: 0.15,
+        color: 0xe6dad2,
+        emissive: new THREE.Color(0xd8b27a),
+        emissiveIntensity: 0.06,
+        roughness: 0.2,
         transparent: true,
         opacity: 0.86,
       })
@@ -799,7 +921,7 @@ export function buildMichelleRoom(
     for (let w = 0; w < 4; w++) {
       const wx = -0.46 + w * 0.31;
       const [hairMain] = wigPalette[(w + sIdx) % wigPalette.length];
-      const bustMat = new THREE.MeshStandardMaterial({ color: 0xfbe9f3, roughness: 0.35 });
+      const bustMat = new THREE.MeshStandardMaterial({ color: 0xd9c4d0, roughness: 0.5 });
       const wigMat = new THREE.MeshPhysicalMaterial({
         color: hairMain,
         roughness: 0.34,
@@ -830,7 +952,7 @@ export function buildMichelleRoom(
   });
 
   // Illuminated Translucent Circular Shoe Pedestals with Designer Heel Pairs
-  const shoeColors = [0xe0218a, 0xd4af37, 0xfff5fa, 0x220c1b];
+  const shoeColors = [0xa8326e, 0xb9924a, 0xe8dbe2, 0x220c1b];
   for (let p = 0; p < 4; p++) {
     const px = -0.48 + p * 0.32;
     const pz = p % 2 === 0 ? 0.14 : 0.02;
@@ -948,7 +1070,7 @@ export function buildMichelleRoom(
     new THREE.MeshStandardMaterial({
       color: 0x240b19,
       emissive: new THREE.Color(0xe0218a),
-      emissiveIntensity: 0.45,
+      emissiveIntensity: 0.28,
       roughness: 0.2,
     })
   );
@@ -1043,7 +1165,7 @@ export function buildMichelleRoom(
       new THREE.MeshStandardMaterial({
         color: 0xe0218a,
         emissive: new THREE.Color(0xe0218a),
-        emissiveIntensity: 0.7,
+        emissiveIntensity: 0.4,
         roughness: 0.2,
       })
     );
@@ -1068,8 +1190,8 @@ export function buildMichelleRoom(
   hoverHalo.visible = false;
   roomGroup.add(hoverHalo);
 
-  // Custom GLSL Rosa Reina & Champagne Glitter Field across entire Mansion
-  const glitterCount = 340;
+  // Motas de champán muy discretas: sólo un toque, no confeti.
+  const glitterCount = 70;
   const glitterPos = new Float32Array(glitterCount * 3);
   const glitterPhase = new Float32Array(glitterCount);
   const glitterScale = new Float32Array(glitterCount);
@@ -1083,7 +1205,7 @@ export function buildMichelleRoom(
     glitterPos[i * 3 + 1] = 0.35 + Math.random() * 4.8;
     glitterPos[i * 3 + 2] = -4.0 + Math.random() * 11.8;
     glitterPhase[i] = Math.random() * Math.PI * 2;
-    glitterScale[i] = 0.65 + Math.random() * 1.1;
+    glitterScale[i] = 0.45 + Math.random() * 0.55;
     const chosen = i % 3 === 0 ? cGold : i % 2 === 0 ? cPink : cWhite;
     glitterColors[i * 3] = chosen.r;
     glitterColors[i * 3 + 1] = chosen.g;

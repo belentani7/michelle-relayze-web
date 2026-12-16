@@ -6,6 +6,57 @@ export type MansionWingId = 'bedroom' | 'foyer' | 'catwalk' | 'rooftop' | 'studi
 
 export type PosterAspect = '4:5' | '1:1' | '9:16';
 
+export type LightableMood = 'daylight' | 'cabaret' | 'runway';
+
+export type MissionId =
+  | 'first-steps'
+  | 'mansion-tour'
+  | 'story-hunter'
+  | 'gala-look'
+  | 'lookbook'
+  | 'rhythm-star'
+  | 'photo-diva'
+  | 'queen-crowned'
+  | 'night-owl';
+
+export type MissionMetric =
+  | 'discovered'
+  | 'wings'
+  | 'themes'
+  | 'savedLook'
+  | 'rhythmScore'
+  | 'photo'
+  | 'crowned'
+  | 'moods';
+
+export interface MissionReward {
+  title: string;
+  badge: string;
+  congrats: string;
+}
+
+export interface QueenMission {
+  id: MissionId;
+  title: string;
+  description: string;
+  goal: number;
+  metric: MissionMetric;
+  reward: MissionReward;
+}
+
+export interface MissionProgress {
+  mission: QueenMission;
+  value: number;
+  goal: number;
+  progress: number;
+  done: boolean;
+  justCompleted: boolean;
+}
+
+export interface MissionState {
+  completed: Record<MissionId, boolean>;
+}
+
 export type RoomObjectId =
   | 'cd-gata-coqueta'
   | 'cd-player'

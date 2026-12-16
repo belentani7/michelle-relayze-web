@@ -28,6 +28,7 @@ export class MichelleDollAvatar {
   private browMat: THREE.MeshStandardMaterial;
   private dressPrimaryMat: THREE.MeshPhysicalMaterial;
   private dressSecondaryMat: THREE.MeshPhysicalMaterial;
+  private tulleMat: THREE.MeshPhysicalMaterial;
   private hairMat: THREE.MeshPhysicalMaterial;
   private hairHighlightMat: THREE.MeshPhysicalMaterial;
   private heelMat: THREE.MeshPhysicalMaterial;
@@ -74,6 +75,7 @@ export class MichelleDollAvatar {
       clearcoatRoughness: 0.52,
       sheen: 0.25,
       sheenColor: new THREE.Color(0xffe1cf),
+      envMapIntensity: 0.4,
     });
     this.cheekMat = new THREE.MeshStandardMaterial({
       color: 0xf472b6,
@@ -91,9 +93,11 @@ export class MichelleDollAvatar {
       clearcoatRoughness: 0.08,
     });
     this.eyeshadowMat = new THREE.MeshStandardMaterial({
-      color: 0xff9bd2,
-      roughness: 0.28,
-      metalness: 0.42,
+      color: 0xe7a8c4,
+      roughness: 0.5,
+      metalness: 0.08,
+      transparent: true,
+      opacity: 0.55,
     });
     this.browMat = new THREE.MeshStandardMaterial({
       color: 0xb68b4c,
@@ -113,8 +117,9 @@ export class MichelleDollAvatar {
         clearcoat: 0.18,
         bumpMap: satinWeaveTex ?? null,
         bumpScale: 0.009,
+        envMapIntensity: 0.9,
       }),
-      { density: 60.0, intensity: 0.28, glitterColor: 0xffb6e3 }
+      { density: 60.0, intensity: 0.1, glitterColor: 0xffc6e4 }
     );
 
     this.dressSecondaryMat = applyPinkGlitterShader(
@@ -127,9 +132,23 @@ export class MichelleDollAvatar {
         anisotropy: 0.35,
         bumpMap: satinWeaveTex ?? null,
         bumpScale: 0.007,
+        envMapIntensity: 0.8,
       }),
-      { density: 62.0, intensity: 0.32, glitterColor: 0xfff3d6 }
+      { density: 62.0, intensity: 0.12, glitterColor: 0xf2e2c4 }
     );
+
+    // Sobre-falda de tul translúcida (material propio para no alterar el satén base).
+    this.tulleMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf6c3db,
+      roughness: 0.42,
+      metalness: 0,
+      sheen: 0.6,
+      sheenColor: new THREE.Color(0xffe4f0),
+      transparent: true,
+      opacity: 0.12,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
 
     this.hairMat = new THREE.MeshPhysicalMaterial({
       color: 0xdfb04c,
@@ -143,6 +162,7 @@ export class MichelleDollAvatar {
       bumpScale: 0.005,
       clearcoat: 0.16,
       clearcoatRoughness: 0.4,
+      envMapIntensity: 0.85,
     });
     this.hairHighlightMat = new THREE.MeshPhysicalMaterial({
       color: 0xf6dc8c,
@@ -153,6 +173,7 @@ export class MichelleDollAvatar {
       bumpMap: hairStrandTex ?? null,
       bumpScale: 0.004,
       sheenColor: new THREE.Color(0xfff8de),
+      envMapIntensity: 0.85,
     });
 
     this.heelMat = applyPinkGlitterShader(
@@ -162,7 +183,7 @@ export class MichelleDollAvatar {
         metalness: 0.62,
         clearcoat: 1.0,
       }),
-      { density: 75.0, intensity: 1.4, glitterColor: 0xffb8e6 }
+      { density: 75.0, intensity: 0.4, glitterColor: 0xffc6e4 }
     );
 
     this.soleMat = new THREE.MeshStandardMaterial({
@@ -190,7 +211,7 @@ export class MichelleDollAvatar {
         sheen: 0.85,
         sheenColor: new THREE.Color(0xd4af37),
       }),
-      { density: 60.0, intensity: 0.9, glitterColor: 0xffdf99 }
+      { density: 60.0, intensity: 0.3, glitterColor: 0xe8cf9a }
     );
 
     this.buildBaseDoll();
@@ -294,25 +315,25 @@ export class MichelleDollAvatar {
       bustContour.position.set(side * 0.058, 1.22, 0.056);
       this.bodyPivot.add(bustContour);
 
-      const shoulderCap = new THREE.Mesh(new THREE.SphereGeometry(0.044, 12, 10), this.skinMat);
-      shoulderCap.position.set(side * 0.148, 1.305, 0);
+      const shoulderCap = new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 10), this.skinMat);
+      shoulderCap.position.set(side * 0.142, 1.3, 0);
       this.bodyPivot.add(shoulderCap);
     }
 
     // 3. Slender Sculpted Arms + Manicured Pink Nails
     const buildArm = (armGroup: THREE.Group, side: number) => {
       armGroup.position.set(side * 0.162, 1.3, 0);
-      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.21, 6, 12), this.skinMat);
+      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.215, 6, 12), this.skinMat);
       upper.position.set(side * 0.036, -0.115, 0);
       upper.rotation.z = side * 0.24;
       upper.castShadow = true;
       armGroup.add(upper);
 
-      const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), this.skinMat);
+      const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), this.skinMat);
       elbow.position.set(side * 0.065, -0.22, 0.01);
       armGroup.add(elbow);
 
-      const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.2, 6, 12), this.skinMat);
+      const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.021, 0.205, 6, 12), this.skinMat);
       forearm.position.set(side * 0.05, -0.32, 0.055);
       forearm.rotation.z = -side * 0.2;
       forearm.rotation.x = -0.32;
@@ -335,17 +356,16 @@ export class MichelleDollAvatar {
     buildArm(this.rightArm, 1);
 
     // 4. Refined Editorial Face & Luminous Blonde-Glam Features
-    this.headGroup.position.set(0, 1.535, 0.012);
+    this.headGroup.position.set(0, 1.52, 0.012);
+    // Cabeza 10% menor: proporción más adulta (~7,3 cabezas) sin cambiar la identidad.
+    this.headGroup.scale.setScalar(0.9);
     const skull = new THREE.Mesh(new THREE.SphereGeometry(0.114, 24, 20), this.skinMat);
     skull.scale.set(0.9, 1.12, 0.95);
     skull.castShadow = true;
     this.headGroup.add(skull);
 
-    // Defined chin & cheekbones
-    const jawChin = new THREE.Mesh(new THREE.SphereGeometry(0.054, 14, 12), this.skinMat);
-    jawChin.scale.set(0.95, 0.85, 0.9);
-    jawChin.position.set(0, -0.072, 0.048);
-    this.headGroup.add(jawChin);
+    // Rostro de un solo volumen (óvalo suave): se eliminó la esfera de mentón
+    // superpuesta porque dejaba una costura visible en los primeros planos.
 
     const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.08 });
     const irisMat = new THREE.MeshPhysicalMaterial({
@@ -391,8 +411,8 @@ export class MichelleDollAvatar {
 
       // Eyeshadow & Blinking Eyelid
       const lid = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 10), this.eyeshadowMat);
-      lid.scale.set(1.22, 0.54, 0.52);
-      lid.position.set(side * 0.04, 0.023, 0.097);
+      lid.scale.set(1.1, 0.3, 0.42);
+      lid.position.set(side * 0.04, 0.027, 0.097);
       this.headGroup.add(lid);
       this.eyelids.push(lid);
 
@@ -402,11 +422,11 @@ export class MichelleDollAvatar {
       eye.position.set(side * 0.04, 0.014, 0.102);
       this.headGroup.add(eye);
 
-      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.0092, 10, 10), irisMat);
+      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.0089, 10, 10), irisMat);
       iris.position.set(side * 0.04, 0.014, 0.109);
       this.headGroup.add(iris);
 
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.0046, 8, 8), pupilMat);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.0038, 8, 8), pupilMat);
       pupil.position.set(side * 0.04, 0.014, 0.114);
       this.headGroup.add(pupil);
 
@@ -433,15 +453,15 @@ export class MichelleDollAvatar {
 
     // Refined Glossy Cupid's-Bow Lips (delicate twin lobes + balanced lower lip)
     for (const lSide of [-1, 1]) {
-      const bowLobe = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), this.lipMat);
-      bowLobe.scale.set(1.28, 0.52, 0.48);
-      bowLobe.position.set(lSide * 0.0075, -0.039, 0.104);
+      const bowLobe = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), this.lipMat);
+      bowLobe.scale.set(1.32, 0.5, 0.42);
+      bowLobe.position.set(lSide * 0.0068, -0.0395, 0.1025);
       this.headGroup.add(bowLobe);
     }
 
-    const lowerLip = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 10), this.lipMat);
-    lowerLip.scale.set(1.36, 0.56, 0.52);
-    lowerLip.position.set(0, -0.048, 0.102);
+    const lowerLip = new THREE.Mesh(new THREE.SphereGeometry(0.013, 12, 10), this.lipMat);
+    lowerLip.scale.set(1.36, 0.5, 0.44);
+    lowerLip.position.set(0, -0.05, 0.0995);
     this.headGroup.add(lowerLip);
 
     this.headGroup.add(this.hairGroup);
@@ -486,7 +506,7 @@ export class MichelleDollAvatar {
     const gloss = look.lipGlossIntensity ?? (makeup.finish === 'gloss' ? 0.95 : 0.45);
     this.lipMat.clearcoat = gloss;
     this.lipMat.roughness = THREE.MathUtils.lerp(0.55, 0.09, gloss);
-    this.cheekMat.opacity = look.blushIntensity ?? 0.75;
+    this.cheekMat.opacity = look.blushIntensity ?? 0.42;
   }
 
   private updateHeels(heels: WardrobeItem, look: MichelleLookState) {
@@ -512,6 +532,7 @@ export class MichelleDollAvatar {
 
     this.dressPrimaryMat.color.set(primaryHex);
     this.dressSecondaryMat.color.set(secondaryHex);
+    this.tulleMat.color.set(secondaryHex);
     this.dressPrimaryMat.sheenColor.set(secondaryHex);
 
     const gU = this.dressPrimaryMat.userData.glitterUniforms as GlitterUniformHandle | undefined;
@@ -556,22 +577,91 @@ export class MichelleDollAvatar {
     belt.position.set(0, 0.97, 0.005);
     this.dressGroup.add(belt);
 
-    if (dress.silhouette === 'ballgown') {
-      const upperSkirt = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.122, 0.35, 0.35, 28),
-        this.dressPrimaryMat
-      );
-      upperSkirt.position.set(0, 0.8, 0);
-      upperSkirt.castShadow = true;
-      this.dressGroup.add(upperSkirt);
+    // Detalles de alta costura comunes: broche joya en la cintura y bandas
+    // drapeadas off-shoulder sobre los hombros.
+    const broochRing = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.007, 8, 18), this.crownMetalMat);
+    broochRing.position.set(0, 0.972, 0.124);
+    this.dressGroup.add(broochRing);
+    const broochGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.024, 0), this.gemMat);
+    broochGem.scale.set(0.85, 1.15, 0.5);
+    broochGem.position.set(0, 0.972, 0.13);
+    this.dressGroup.add(broochGem);
 
-      const lowerSkirt = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.34, 0.52, 0.57, 32),
+    for (const side of [-1, 1]) {
+      const swagCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 0.07, 1.305, 0.05),
+        new THREE.Vector3(side * 0.135, 1.295, 0.03),
+        new THREE.Vector3(side * 0.178, 1.235, -0.005),
+        new THREE.Vector3(side * 0.17, 1.17, -0.035),
+      ]);
+      const swag = new THREE.Mesh(
+        new THREE.TubeGeometry(swagCurve, 18, 0.024, 8, false),
         this.dressPrimaryMat
       );
-      lowerSkirt.position.set(0, 0.35, 0);
-      lowerSkirt.castShadow = true;
-      this.dressGroup.add(lowerSkirt);
+      swag.castShadow = true;
+      this.dressGroup.add(swag);
+    }
+
+    if (dress.silhouette === 'ballgown') {
+      // Falda campana de curva continua (perfil torneado) en vez de dos conos apilados.
+      // Perfil de abajo hacia arriba: LatheGeometry necesita este orden para que
+      // las normales miren hacia fuera (si no, la falda se ve desde dentro).
+      const skirtProfile = [
+        new THREE.Vector2(0.505, 0.05),
+        new THREE.Vector2(0.52, 0.08),
+        new THREE.Vector2(0.49, 0.22),
+        new THREE.Vector2(0.43, 0.4),
+        new THREE.Vector2(0.34, 0.58),
+        new THREE.Vector2(0.23, 0.76),
+        new THREE.Vector2(0.15, 0.9),
+        new THREE.Vector2(0.118, 0.98),
+      ];
+      const skirt = new THREE.Mesh(
+        new THREE.LatheGeometry(skirtProfile, 48),
+        this.dressPrimaryMat
+      );
+      skirt.castShadow = true;
+      this.dressGroup.add(skirt);
+
+      // Sobre-falda de tul con vuelo extra y borde translúcido.
+      const tulleProfile = [
+        new THREE.Vector2(0.57, 0.06),
+        new THREE.Vector2(0.52, 0.18),
+        new THREE.Vector2(0.43, 0.4),
+        new THREE.Vector2(0.3, 0.62),
+        new THREE.Vector2(0.16, 0.84),
+      ];
+      const tulle = new THREE.Mesh(
+        new THREE.LatheGeometry(tulleProfile, 48),
+        this.tulleMat
+      );
+      this.dressGroup.add(tulle);
+
+      // Lazo trasero con colas de cinta que caen sobre la falda (se ve en pasarela).
+      for (const side of [-1, 1]) {
+        const tailCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(side * 0.035, 0.965, -0.14),
+          new THREE.Vector3(side * 0.07, 0.82, -0.225),
+          new THREE.Vector3(side * 0.1, 0.62, -0.335),
+          new THREE.Vector3(side * 0.13, 0.44, -0.45),
+          new THREE.Vector3(side * 0.155, 0.27, -0.5),
+        ]);
+        const tail = new THREE.Mesh(
+          new THREE.TubeGeometry(tailCurve, 22, 0.03, 8, false),
+          this.dressSecondaryMat
+        );
+        tail.castShadow = true;
+        this.dressGroup.add(tail);
+
+        const loop = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 10), this.dressSecondaryMat);
+        loop.scale.set(1.3, 0.7, 0.42);
+        loop.position.set(side * 0.075, 0.985, -0.125);
+        loop.rotation.z = side * 0.35;
+        this.dressGroup.add(loop);
+      }
+      const bowKnot = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), this.dressSecondaryMat);
+      bowKnot.position.set(0, 0.98, -0.14);
+      this.dressGroup.add(bowKnot);
 
       const peplum = new THREE.Mesh(
         new THREE.CylinderGeometry(0.115, 0.23, 0.15, 26),
@@ -677,13 +767,13 @@ export class MichelleDollAvatar {
 
     for (const side of [-1, 1]) {
       const curtainCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(side * 0.015, 0.115, 0.055),
-        new THREE.Vector3(side * 0.088, 0.068, 0.075),
+        new THREE.Vector3(side * 0.058, 0.102, 0.052),
+        new THREE.Vector3(side * 0.102, 0.06, 0.07),
         new THREE.Vector3(side * 0.114, -0.02, 0.048),
         new THREE.Vector3(side * 0.118, -0.11, 0.018),
       ]);
       const curtainStrand = new THREE.Mesh(
-        new THREE.TubeGeometry(curtainCurve, 14, 0.025, 8, false),
+        new THREE.TubeGeometry(curtainCurve, 14, 0.019, 8, false),
         side === 1 ? this.hairHighlightMat : this.hairMat
       );
       curtainStrand.castShadow = true;
@@ -693,13 +783,15 @@ export class MichelleDollAvatar {
     if (hair.silhouette === 'waves') {
       // Sculpted Hollywood cascading S-wave curls over shoulders & back
       const waveOffsets = [
-        { x: -0.115, z: 0.005, len: -0.34, rad: 0.032, mat: this.hairMat },
-        { x: 0.115, z: 0.005, len: -0.34, rad: 0.032, mat: this.hairMat },
-        { x: -0.09, z: -0.055, len: -0.42, rad: 0.034, mat: this.hairHighlightMat },
-        { x: 0.09, z: -0.055, len: -0.42, rad: 0.034, mat: this.hairHighlightMat },
-        { x: -0.042, z: -0.095, len: -0.46, rad: 0.036, mat: this.hairMat },
-        { x: 0.042, z: -0.095, len: -0.46, rad: 0.036, mat: this.hairMat },
-        { x: 0.0, z: -0.105, len: -0.48, rad: 0.038, mat: this.hairHighlightMat },
+        { x: -0.108, z: 0.012, len: -0.3, rad: 0.021, mat: this.hairMat },
+        { x: 0.108, z: 0.012, len: -0.3, rad: 0.021, mat: this.hairMat },
+        { x: -0.102, z: -0.035, len: -0.38, rad: 0.023, mat: this.hairHighlightMat },
+        { x: 0.102, z: -0.035, len: -0.38, rad: 0.023, mat: this.hairHighlightMat },
+        { x: -0.075, z: -0.075, len: -0.44, rad: 0.025, mat: this.hairMat },
+        { x: 0.075, z: -0.075, len: -0.44, rad: 0.025, mat: this.hairMat },
+        { x: -0.036, z: -0.1, len: -0.48, rad: 0.026, mat: this.hairHighlightMat },
+        { x: 0.036, z: -0.1, len: -0.48, rad: 0.026, mat: this.hairMat },
+        { x: 0.0, z: -0.108, len: -0.5, rad: 0.027, mat: this.hairHighlightMat },
       ];
       waveOffsets.forEach((w, idx) => {
         const sDir = idx % 2 === 0 ? 1 : -1;
@@ -891,7 +983,7 @@ export class MichelleDollAvatar {
       this.bodyPivot.position.y = (atEndPause ? 0.01 : Math.abs(walkCycle) * 0.03) + pulseLift;
       this.bodyPivot.rotation.y = atEndPause
         ? Math.sin(time * 2.2) * 0.65
-        : Math.cos(this.runwayPhase) < 0
+        : Math.sin(this.runwayPhase) < 0
           ? Math.PI
           : Math.sin(walkCycle) * 0.08;
       this.bodyPivot.rotation.z = 0;
@@ -925,10 +1017,12 @@ export class MichelleDollAvatar {
       this.bodyPivot.position.set(0, Math.sin(time * 1.8) * 0.01 + pulseLift, 0);
       this.shadowPlane.position.set(0, 0.016, 0);
       this.bodyPivot.rotation.y = Math.sin(time * 0.55) * 0.14;
-      this.bodyPivot.rotation.z = this.activePose === 'hip-pop' ? -0.04 : 0;
+      // Contraposto suave: la cadera acompaña el balanceo, ya no es una pose rígida.
+      this.bodyPivot.rotation.z =
+        this.activePose === 'hip-pop' ? -0.04 : Math.sin(time * 0.55 + 0.5) * 0.018;
       this.headGroup.rotation.y = Math.sin(time * 0.4) * 0.06;
-      this.leftLeg.rotation.x = this.activePose === 'hip-pop' ? 0.08 : 0.03;
-      this.rightLeg.rotation.x = this.activePose === 'hip-pop' ? -0.08 : -0.03;
+      this.leftLeg.rotation.x = this.activePose === 'hip-pop' ? 0.08 : 0.05;
+      this.rightLeg.rotation.x = this.activePose === 'hip-pop' ? -0.08 : -0.02;
       this.applyEditorialPoseArms(time);
     }
   }
@@ -944,8 +1038,10 @@ export class MichelleDollAvatar {
       this.leftArm.rotation.set(-0.42, 0, -0.22);
       this.rightArm.rotation.set(-0.42, 0, 0.22);
     } else {
-      this.leftArm.rotation.set(Math.sin(time * 1.8) * 0.03, 0, 0);
-      this.rightArm.rotation.set(-Math.sin(time * 1.8) * 0.03, 0, 0);
+      const sway = Math.sin(time * 1.8) * 0.025;
+      // Brazos ligeramente separados y asimétricos: postura editorial relajada.
+      this.leftArm.rotation.set(sway, 0, -0.14);
+      this.rightArm.rotation.set(-0.08 - sway, 0, 0.1);
     }
   }
 

@@ -3,6 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import {PhotoStrip} from './components/PhotoStrip';
+import { AmbientControls } from './components/AmbientControls';
+import { MissionChip } from './components/MissionChip';
+import { ambientEngine, type AmbientZone } from './audio/ambientEngine';
+import { applyMissionSnapshot, createMissionState, loadMissionState, type MissionSnapshot } from './game/missions';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { synthEngine, type SynthTrackId } from './audio/synthEngine';
@@ -42,6 +47,7 @@ import type {
   LightingMood,
   MansionWingId,
   MichelleLookState,
+  MissionState,
   RhythmLaneIndex,
   RhythmSummary,
   RoomObjectId,
@@ -54,6 +60,25 @@ const LOOK_STORAGE_KEY = 'michelle_room_saved_look_v2';
 const DOG_STORAGE_KEY = 'michelle_room_dog_style_v1';
 const LOOKBOOK_STORAGE_KEY = 'michelle_room_lookbook_v1';
 const RHYTHM_BEST_KEY = 'michelle_room_rhythm_best_v1';
+const MISSIONS_STORAGE_KEY = 'michelle_room_missions_v1';
+const MISSIONS_SOUND_KEY = 'michelle_room_missions_sound_v1';
+
+function loadMissions(): MissionState {
+  try {
+    const raw = localStorage.getItem(MISSIONS_STORAGE_KEY);
+    return raw ? loadMissionState(JSON.parse(raw)) : createMissionState();
+  } catch {
+    return createMissionState();
+  }
+}
+
+function loadMissionSound(): boolean {
+  try {
+    return localStorage.getItem(MISSIONS_SOUND_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
 
 function loadSavedLook(): MichelleLookState | undefined {
   try {
@@ -148,13 +173,81 @@ export default function App() {
   const [isDockCollapsed, setIsDockCollapsed] = useState(false);
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
   const [isRunwayActive, setIsRunwayActive] = useState(false);
+  const [photoOpen,setPhotoOpen]=useState(false);
   const [posterSnapshot, setPosterSnapshot] = useState<string | null>(null);
   const [musicElapsedSec, setMusicElapsedSec] = useState(0);
+  const [missionState, setMissionState] = useState<MissionState>(() => loadMissions());
+  const [missionSound, setMissionSound] = useState<boolean>(() => loadMissionSound());
+  const [wingsVisited, setWingsVisited] = useState<MansionWingId[]>(['bedroom']);
+  const [themesTried, setThemesTried] = useState<ThemeTag[]>(['pink-princess']);
+  const [moodsSeen, setMoodsSeen] = useState<LightingMood[]>(['daylight']);
+  const [hasCapturedPhoto, setHasCapturedPhoto] = useState(false);
+  const [hasWonCoronation, setHasWonCoronation] = useState(false);
+  const [ambientOn, setAmbientOn] = useState(false);
+  const [ambientVolume, setAmbientVolume] = useState(0.55);
+  const [theaterMode, setTheaterMode] = useState(false);
+  const [missionsOpen, setMissionsOpen] = useState(false);
 
   // Sync game state to document.body.dataset.state
   useEffect(() => {
     document.body.dataset.state = phase;
   }, [phase]);
+
+  // Persist mission progress
+  useEffect(() => {
+    try {
+      localStorage.setItem(MISSIONS_STORAGE_KEY, JSON.stringify(missionState));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [missionState]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(MISSIONS_SOUND_KEY, missionSound ? '1' : '0');
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [missionSound]);
+
+  // Track exploration progress for missions
+  useEffect(() => {
+    setWingsVisited((prev) => (prev.includes(activeWing) ? prev : [...prev, activeWing]));
+  }, [activeWing]);
+  useEffect(() => {
+    setThemesTried((prev) => (prev.includes(challengeId) ? prev : [...prev, challengeId]));
+  }, [challengeId]);
+  useEffect(() => {
+    setMoodsSeen((prev) => (prev.includes(lightingMood) ? prev : [...prev, lightingMood]));
+  }, [lightingMood]);
+
+  // Evaluate missions whenever a tracked metric changes
+  const missionSnap: MissionSnapshot = {
+    discoveredCount: discoveredIds.length,
+    totalCount: ROOM_OBJECTS.length,
+    wingsVisited,
+    themesTried,
+    rhythmBestScore,
+    hasSavedLook: savedLooks.length > 0,
+    hasCapturedPhoto,
+    hasWonCoronation,
+    lightingMoodsSeen: moodsSeen,
+  };
+  const missionResult = applyMissionSnapshot(missionState, missionSnap);
+  const [missionToast, setMissionToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (missionResult.newlyCompleted.length === 0) return;
+    setMissionState(missionResult.state);
+    if (missionSound) synthEngine.playFanfare();
+    const first = missionResult.newlyCompleted[0];
+    setMissionToast(`✦ Misión completada: ${first.mission.title} — ${first.mission.reward.congrats}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missionResult.newlyCompleted.length, missionState, missionSound]);
+  useEffect(() => {
+    if (!missionToast) return;
+    const id = window.setTimeout(() => setMissionToast(null), 3200);
+    return () => window.clearTimeout(id);
+  }, [missionToast]);
 
   // Clear pending coronation timer on unmount
   useEffect(() => {
@@ -298,6 +391,30 @@ export default function App() {
       synthEngine.setMuted(isMuted);
     }
   }, [phase, isMuted]);
+
+  // Sonido ambiente: se enciende a petición y cambia de color según el ala
+  useEffect(() => {
+    if (!ambientOn) {
+      ambientEngine.stop();
+      return;
+    }
+    ambientEngine.start(activeWing as AmbientZone);
+    return () => ambientEngine.stop();
+  }, [ambientOn]);
+
+  useEffect(() => {
+    ambientEngine.setZone(activeWing as AmbientZone);
+  }, [activeWing]);
+
+  useEffect(() => {
+    ambientEngine.setVolume(ambientVolume);
+  }, [ambientVolume]);
+
+  useEffect(() => {
+    ambientEngine.setMuted(isMuted);
+  }, [isMuted]);
+
+  useEffect(() => () => ambientEngine.dispose(), []);
 
   const enterRoom = useCallback((focusObject?: RoomObjectId) => {
     if (document.activeElement instanceof HTMLElement) {
@@ -474,6 +591,7 @@ export default function App() {
       coronationTimerRef.current = null;
       const snap = stageRef.current?.captureSnapshot() ?? null;
       setPosterSnapshot(snap);
+      setHasWonCoronation(true);
       setIsRunwayActive(false);
       document.body.dataset.state = 'gameover';
       setPhase('gameover');
@@ -511,12 +629,40 @@ export default function App() {
       }
 
       if (phase === 'playing') {
+        // Con un panel abierto (Fotomatón, Vestidor, Estudio, Archivo) Esc lo cierra
+        // y las teclas de juego no se disparan detrás.
+        const anyPanelOpen = photoOpen || isDressUpOpen || isStudioOpen || isArchiveOpen || missionsOpen;
+        // La ficha de objeto (seleccionar un chip del tour) también se cierra con Esc
+        // sin activar la pausa.
+        if (e.key === 'Escape' && selectedObjectId !== null) {
+          e.preventDefault();
+          setSelectedObjectId(null);
+          return;
+        }
+        if (anyPanelOpen) {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            setPhotoOpen(false);
+            setIsDressUpOpen(false);
+            setIsStudioOpen(false);
+            setIsArchiveOpen(false);
+            setMissionsOpen(false);
+          }
+          return;
+        }
+        if (e.key.toLowerCase() === 'c' && !isRhythmGameOpen) {
+          setTheaterMode((prev) => !prev);
+          setMissionsOpen(false);
+          return;
+        }
         if (e.key === 'Escape' || e.key.toLowerCase() === 'p') {
           e.preventDefault();
           if (isRhythmGameOpen) {
             setIsRhythmGameOpen(false);
             stageRef.current?.setAvatarMode('idle');
             stageRef.current?.focusPreset('overview');
+          } else if (theaterMode) {
+            setTheaterMode(false);
           } else {
             setPhase('paused');
           }
@@ -554,7 +700,18 @@ export default function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase, enterRoom, isRhythmGameOpen]);
+  }, [
+    phase,
+    enterRoom,
+    isRhythmGameOpen,
+    photoOpen,
+    isDressUpOpen,
+    isStudioOpen,
+    isArchiveOpen,
+    missionsOpen,
+    selectedObjectId,
+    theaterMode,
+  ]);
 
   const discovery = calculateRoomDiscoveryProgress(discoveredIds);
 
@@ -578,7 +735,59 @@ export default function App() {
       {/* Active Gameplay HUD */}
       {phase === 'playing' && !isArchiveOpen && (
         <>
+          {photoOpen && (
+            <PhotoStrip
+              trackId={activeTrackId}
+              pose={(id) => stageRef.current?.focusPreset(id)}
+              capture={() => {
+                setHasCapturedPhoto(true);
+                return stageRef.current?.captureCurrentFrame();
+              }}
+              close={() => setPhotoOpen(false)}
+            />
+          )}
+          <div className="pointer-events-none fixed top-[4.65rem] left-4 sm:left-5 z-20">
+            <MissionChip
+              progress={missionResult.progress}
+              soundOn={missionSound}
+              onToggleSound={() => setMissionSound((p) => !p)}
+              open={missionsOpen}
+              onOpenChange={setMissionsOpen}
+            />
+          </div>
+          {!theaterMode && !isRunwayActive && (
+            <div className="pointer-events-none fixed top-[6.7rem] sm:top-[4.65rem] right-4 sm:right-5 z-20">
+              <AmbientControls
+                enabled={ambientOn}
+                volume={ambientVolume}
+                onToggle={() => setAmbientOn((p) => !p)}
+                onVolumeChange={setAmbientVolume}
+              />
+            </div>
+          )}
+          {missionToast && (
+            <div
+              role="status"
+              className="pointer-events-none fixed bottom-24 left-1/2 -translate-x-1/2 z-30 rounded-full border border-[#d4af37] bg-[#1a0b14]/95 px-4 py-2 text-xs font-semibold text-[#f7e7ce] shadow-2xl"
+            >
+              {missionToast}
+            </div>
+          )}
+          {theaterMode && (
+            <div className="pointer-events-none fixed inset-0 z-20 flex items-end justify-center pb-4">
+              <button
+                type="button"
+                onClick={() => setTheaterMode(false)}
+                className="pointer-events-auto rounded-full border border-[#d4af37]/60 px-4 py-2 text-xs font-semibold text-[#f7e7ce] shadow-xl cursor-pointer transition-colors hover:bg-[#3a162c]"
+                style={{ backgroundColor: 'rgba(26, 11, 20, 0.85)' }}
+              >
+                Salir del modo cine · C
+              </button>
+            </div>
+          )}
+          {!theaterMode && (
           <RoomHUD
+            onPhoto={()=>setPhotoOpen(true)}
             hoveredObjectId={hoveredObjectId}
             selectedObjectId={selectedObjectId}
             activeWing={activeWing}
@@ -596,6 +805,8 @@ export default function App() {
             onSelectWing={handleSelectWing}
             onOpenArchive={() => setIsArchiveOpen(true)}
             onPause={() => setPhase('paused')}
+            onToggleTheater={() => setTheaterMode((p) => !p)}
+            isTheaterMode={theaterMode}
             onSelectObject={handleSelectObject}
             onOpenDressUp={() => openDressUpTab('dress')}
             onOpenDogDressUp={() => openDressUpTab('pet')}
@@ -615,6 +826,7 @@ export default function App() {
               stageRef.current?.focusPreset('overview');
             }}
           />
+          )}
 
           {/* Synchronized Lyric Cue Chip during Music Playback */}
           {isMusicPlaying && !isRunwayActive && !isRhythmGameOpen && (

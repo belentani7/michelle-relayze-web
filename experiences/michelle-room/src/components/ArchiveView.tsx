@@ -28,7 +28,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({ onClose, onJumpToObjec
               Archivo Editorial y Accesibilidad 2D · QUEENHOUSE
             </p>
             <h1 className="mt-1 font-display text-3xl sm:text-4xl font-bold text-[#fff9fc]">
-              Michelle Relayze — Universo Editorial
+              Michelle Relayze — Universo Verificado
             </h1>
           </div>
 
@@ -118,7 +118,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({ onClose, onJumpToObjec
             <ul className="mt-4 space-y-3 text-sm text-[#fff9fc]/90">
               <li>
                 <strong className="text-[#f7e7ce]">La Casa de las Reinas (2023):</strong>{' '}
-                Creadora, directora y conductora del reality protagonizado por mujeres trans (5 episodios,
+                Creadora, directora y conductora del primer reality trans del mundo (5 episodios,
                 10 concursantes, gala Sala Aquarella).
               </li>
               <li>
@@ -174,7 +174,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({ onClose, onJumpToObjec
         {/* Official Verified Links */}
         <footer className="mt-10 border-t border-white/10 pt-6 pb-8">
           <h2 className="text-xs font-semibold uppercase tracking-widest text-[#f7e7ce]">
-            Enlaces de referencia
+            Canales Oficiales Verificados
           </h2>
           <div className="mt-3 flex flex-wrap gap-4">
             {SOCIAL_LINKS.map((link) => (

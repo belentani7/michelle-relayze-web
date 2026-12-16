@@ -29,25 +29,25 @@ function finalizeColorTexture(
 
 export function createMarbleFloorTexture(anisotropy: number): THREE.CanvasTexture {
   const [canvas, ctx] = makeCanvas(512, 512);
-  ctx.fillStyle = '#fff5fa';
+  ctx.fillStyle = '#f1eae4';
   ctx.fillRect(0, 0, 512, 512);
 
-  // Subtle checkerboard blush & pearl tiles
+  // Damero de mármol marfil y greige con junta de latón
   const tile = 128;
   for (let y = 0; y < 4; y++) {
     for (let x = 0; x < 4; x++) {
       const isAlt = (x + y) % 2 === 1;
-      ctx.fillStyle = isAlt ? '#fce4f1' : '#fffafc';
+      ctx.fillStyle = isAlt ? '#e6dbd3' : '#f6f0eb';
       ctx.fillRect(x * tile, y * tile, tile, tile);
 
-      ctx.strokeStyle = 'rgba(212, 175, 55, 0.35)';
+      ctx.strokeStyle = 'rgba(160, 132, 92, 0.4)';
       ctx.lineWidth = 2;
       ctx.strokeRect(x * tile + 1, y * tile + 1, tile - 2, tile - 2);
     }
   }
 
-  // Soft marble veining
-  ctx.strokeStyle = 'rgba(224, 33, 138, 0.08)';
+  // Vetas de mármol gris cálido
+  ctx.strokeStyle = 'rgba(126, 104, 116, 0.16)';
   ctx.lineWidth = 2.5;
   for (let i = 0; i < 18; i++) {
     ctx.beginPath();
@@ -166,253 +166,56 @@ export function createCDCoverTexture(
 }
 
 export function createSkylineTexture(anisotropy: number): THREE.CanvasTexture {
-  const [canvas, ctx] = makeCanvas(1024, 1024);
-  const W = 1024;
-  const H = 1024;
-
-  // Deep Mediterranean night sky warming into a Rosa Reina horizon glow
-  const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#0b0414');
-  sky.addColorStop(0.36, '#1d0827');
-  sky.addColorStop(0.58, '#4a1243');
-  sky.addColorStop(0.72, '#9a2a6c');
-  sky.addColorStop(0.8, '#e06a9e');
-  sky.addColorStop(1, '#2a0a20');
+  const [canvas, ctx] = makeCanvas(512, 512);
+  const sky = ctx.createLinearGradient(0, 0, 0, 512);
+  sky.addColorStop(0, '#120718');
+  sky.addColorStop(0.55, '#3b1236');
+  sky.addColorStop(1, '#c93a84');
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(0, 0, 512, 512);
 
-  // Warm city glow rising behind the skyline
-  const horizonGlow = ctx.createRadialGradient(540, 790, 20, 540, 790, 520);
-  horizonGlow.addColorStop(0, 'rgba(255, 196, 150, 0.55)');
-  horizonGlow.addColorStop(0.35, 'rgba(255, 110, 172, 0.28)');
-  horizonGlow.addColorStop(1, 'rgba(255, 110, 172, 0)');
-  ctx.fillStyle = horizonGlow;
-  ctx.fillRect(0, 300, W, 724);
-
-  // Moon with soft halo
-  const moonX = 792;
-  const moonY = 188;
-  const moonHalo = ctx.createRadialGradient(moonX, moonY, 20, moonX, moonY, 150);
-  moonHalo.addColorStop(0, 'rgba(255, 240, 208, 0.55)');
-  moonHalo.addColorStop(0.4, 'rgba(255, 214, 226, 0.18)');
-  moonHalo.addColorStop(1, 'rgba(255, 214, 226, 0)');
-  ctx.fillStyle = moonHalo;
-  ctx.beginPath();
-  ctx.arc(moonX, moonY, 150, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#fff3d4';
-  ctx.beginPath();
-  ctx.arc(moonX, moonY, 44, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(240, 210, 188, 0.4)';
-  ctx.beginPath();
-  ctx.arc(moonX - 12, moonY - 8, 8, 0, Math.PI * 2);
-  ctx.arc(moonX + 14, moonY + 12, 5, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Scattered stars with a few four-point sparkles
-  for (let i = 0; i < 240; i++) {
+  // Organic scattered stars
+  for (let i = 0; i < 95; i++) {
     const hashX = Math.abs(Math.sin(i * 12.9898 + 4.1414) * 43758.5453) % 1;
     const hashY = Math.abs(Math.sin(i * 78.233 + 1.732) * 24634.6345) % 1;
-    const sx = hashX * (W - 16) + 8;
-    const sy = hashY * 600 + 10;
-    const size = i % 11 === 0 ? 4.2 : i % 4 === 0 ? 2.8 : 1.6;
-    ctx.fillStyle = i % 5 === 0 ? '#ffe7bf' : 'rgba(255, 255, 255, 0.85)';
-    if (i % 23 === 0) {
-      ctx.fillRect(sx - size * 2.2, sy, size * 4.4, 1.4);
-      ctx.fillRect(sx, sy - size * 2.2, 1.4, size * 4.4);
-    }
+    const sx = Math.floor(hashX * 504) + 4;
+    const sy = Math.floor(hashY * 265) + 8;
+    const size = i % 7 === 0 ? 3.5 : i % 3 === 0 ? 2.5 : 1.5;
+    ctx.fillStyle = i % 4 === 0 ? '#f7e7ce' : 'rgba(255, 255, 255, 0.85)';
     ctx.fillRect(sx, sy, size, size);
   }
 
-  // Soft magenta cloud wisps drifting above the horizon
-  for (let i = 0; i < 9; i++) {
-    const cx = (i * 137 + 90) % W;
-    const cy = 560 + (i % 3) * 38;
-    const rx = 150 + (i % 4) * 44;
-    const ry = 20 + (i % 3) * 8;
-    const cloud = ctx.createRadialGradient(cx, cy, 2, cx, cy, rx);
-    cloud.addColorStop(0, 'rgba(255, 150, 196, 0.16)');
-    cloud.addColorStop(1, 'rgba(255, 150, 196, 0)');
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(1, ry / rx);
-    ctx.fillStyle = cloud;
-    ctx.beginPath();
-    ctx.arc(0, 0, rx, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Distant hills / Collserola ridge
-  ctx.fillStyle = '#250b28';
+  // Moon
+  ctx.fillStyle = '#fff4d2';
   ctx.beginPath();
-  ctx.moveTo(0, 806);
-  for (let x = 0; x <= W; x += 64) {
-    const ridge = 760 + Math.sin(x * 0.006 + 1.2) * 34 + Math.sin(x * 0.017) * 12;
-    ctx.lineTo(x, ridge);
-  }
-  ctx.lineTo(W, H);
-  ctx.lineTo(0, H);
-  ctx.closePath();
+  ctx.arc(390, 110, 32, 0, Math.PI * 2);
   ctx.fill();
 
-  // Mid-distance skyline layer
-  const drawBuilding = (
-    bx: number,
-    by: number,
-    bw: number,
-    bh: number,
-    base: string,
-    winColor: string,
-    alpha: number
-  ) => {
-    ctx.fillStyle = base;
+  // Barcelona skyline silhouettes (including W Hotel sail & Torre Glories inspired forms)
+  ctx.fillStyle = '#180916';
+  const buildings = [
+    [0, 340, 64, 172],
+    [60, 300, 52, 212],
+    [110, 355, 68, 157],
+    [182, 260, 44, 252],
+    [232, 330, 80, 182],
+    [320, 290, 62, 222],
+    [388, 345, 58, 167],
+    [445, 315, 67, 197],
+  ];
+  for (const [bx, by, bw, bh] of buildings) {
     ctx.fillRect(bx, by, bw, bh);
-    // Rooftop antenna / crown
-    if (bw > 70) {
-      ctx.fillRect(bx + bw * 0.46, by - 22, 4, 22);
-    }
-    ctx.fillStyle = winColor;
-    ctx.globalAlpha = alpha;
-    for (let wy = by + 18; wy < by + bh - 14; wy += 26) {
-      for (let wx = bx + 12; wx < bx + bw - 14; wx += 18) {
-        const lit = Math.abs(Math.sin(wx * 1.7 + wy * 0.9)) > 0.36;
-        if (lit) ctx.fillRect(wx, wy, 7, 11);
+    // Warm window lights
+    ctx.fillStyle = 'rgba(247, 231, 206, 0.45)';
+    for (let wy = by + 16; wy < 490; wy += 22) {
+      for (let wx = bx + 10; wx < bx + bw - 12; wx += 14) {
+        if ((wx + wy) % 3 !== 0) {
+          ctx.fillRect(wx, wy, 5, 8);
+        }
       }
     }
-    ctx.globalAlpha = 1;
-  };
-
-  const farBuildings: [number, number, number, number][] = [
-    [-10, 690, 88, 340],
-    [86, 646, 62, 380],
-    [160, 720, 86, 310],
-    [258, 610, 54, 420],
-    [326, 700, 96, 330],
-    [436, 660, 64, 370],
-    [520, 726, 78, 300],
-    [612, 640, 58, 390],
-    [686, 700, 94, 330],
-    [792, 668, 62, 360],
-    [868, 712, 88, 320],
-    [960, 676, 70, 350],
-  ];
-  for (const [x, y, w, h] of farBuildings) {
-    drawBuilding(x, y, w, h, '#2c1030', 'rgba(255, 224, 176, 0.75)', 0.6);
+    ctx.fillStyle = '#180916';
   }
-
-  // Sagrada Familia inspired spires (left cluster)
-  ctx.fillStyle = '#1a081d';
-  const spires = [
-    [120, 610, 30, 420],
-    [166, 560, 26, 470],
-    [210, 630, 30, 400],
-    [252, 590, 24, 440],
-  ];
-  for (const [sx, sy, sw, sh] of spires) {
-    ctx.beginPath();
-    ctx.moveTo(sx, sy + sh);
-    ctx.lineTo(sx + sw / 2, sy - 30);
-    ctx.lineTo(sx + sw, sy + sh);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255, 216, 160, 0.55)';
-    for (let wy = sy + 26; wy < sy + sh - 20; wy += 40) {
-      ctx.fillRect(sx + sw / 2 - 3, wy, 6, 12);
-    }
-    ctx.fillStyle = '#1a081d';
-  }
-
-  // Torre Glories inspired bullet tower
-  const torreX = 534;
-  const torreBaseY = 950;
-  const torreH = 290;
-  const torreGrad = ctx.createLinearGradient(torreX - 34, 0, torreX + 34, 0);
-  torreGrad.addColorStop(0, '#1c0922');
-  torreGrad.addColorStop(0.5, '#35123d');
-  torreGrad.addColorStop(1, '#170718');
-  ctx.fillStyle = torreGrad;
-  ctx.beginPath();
-  ctx.moveTo(torreX - 34, torreBaseY);
-  ctx.lineTo(torreX - 34, torreBaseY - torreH + 46);
-  ctx.quadraticCurveTo(torreX, torreBaseY - torreH - 16, torreX + 34, torreBaseY - torreH + 46);
-  ctx.lineTo(torreX + 34, torreBaseY);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = 'rgba(255, 126, 198, 0.55)';
-  for (let wy = torreBaseY - torreH + 50; wy < torreBaseY - 20; wy += 22) {
-    for (let wx = torreX - 24; wx <= torreX + 20; wx += 12) {
-      if (Math.abs(Math.sin(wx * 0.8 + wy)) > 0.42) ctx.fillRect(wx, wy, 6, 9);
-    }
-  }
-  ctx.fillStyle = '#ffe6b8';
-  ctx.fillRect(torreX - 2, torreBaseY - torreH - 28, 4, 20);
-
-  // W Hotel inspired sail (right of centre)
-  const sailX = 708;
-  const sailBaseY = 952;
-  ctx.fillStyle = '#1a0820';
-  ctx.beginPath();
-  ctx.moveTo(sailX - 44, sailBaseY);
-  ctx.lineTo(sailX - 40, sailBaseY - 300);
-  ctx.quadraticCurveTo(sailX + 4, sailBaseY - 392, sailX + 64, sailBaseY - 412);
-  ctx.quadraticCurveTo(sailX + 44, sailBaseY - 230, sailX + 54, sailBaseY);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 150, 198, 0.5)';
-  ctx.lineWidth = 2;
-  for (let i = 1; i < 6; i++) {
-    const t = i / 6;
-    ctx.beginPath();
-    ctx.moveTo(sailX - 40 + t * 86, sailBaseY - 8);
-    ctx.quadraticCurveTo(
-      sailX - 20 + t * 70,
-      sailBaseY - 200,
-      sailX + 6 + t * 48,
-      sailBaseY - 300 - t * 70
-    );
-    ctx.stroke();
-  }
-
-  // Foreground skyline silhouettes with lit windows
-  const nearBuildings: [number, number, number, number][] = [
-    [0, 760, 110, 270],
-    [104, 806, 76, 230],
-    [300, 786, 90, 250],
-    [398, 830, 64, 210],
-    [466, 780, 78, 250],
-    [586, 820, 86, 220],
-    [668, 796, 54, 240],
-    [766, 772, 96, 260],
-    [858, 814, 70, 230],
-    [928, 786, 100, 250],
-  ];
-  for (const [x, y, w, h] of nearBuildings) {
-    drawBuilding(x, y, w, h, '#110515', 'rgba(255, 226, 178, 0.92)', 0.85);
-  }
-
-  // Glowing coastal promenade reflection at the base
-  const water = ctx.createLinearGradient(0, 920, 0, H);
-  water.addColorStop(0, 'rgba(255, 126, 182, 0.28)');
-  water.addColorStop(0.5, 'rgba(70, 18, 56, 0.5)');
-  water.addColorStop(1, '#160613');
-  ctx.fillStyle = water;
-  ctx.fillRect(0, 920, W, H - 920);
-  for (let i = 0; i < 28; i++) {
-    const rx = (i * 73 + 30) % W;
-    const ry = 934 + (i % 6) * 13;
-    const rw = 18 + (i % 5) * 16;
-    ctx.fillStyle = i % 3 === 0 ? 'rgba(255, 214, 160, 0.35)' : 'rgba(255, 140, 196, 0.28)';
-    ctx.fillRect(rx, ry, rw, 2);
-  }
-
-  // Gentle vignette so the panel melts into the night staging
-  const vignette = ctx.createRadialGradient(W / 2, H * 0.56, 260, W / 2, H * 0.56, 720);
-  vignette.addColorStop(0, 'rgba(8, 2, 10, 0)');
-  vignette.addColorStop(1, 'rgba(8, 2, 10, 0.72)');
-  ctx.fillStyle = vignette;
-  ctx.fillRect(0, 0, W, H);
 
   return finalizeColorTexture(canvas, anisotropy);
 }
@@ -528,6 +331,66 @@ export function createMarqueeTexture(anisotropy: number): THREE.CanvasTexture {
   ctx.strokeText('MICHELLE', 512, 134);
 
   return finalizeColorTexture(canvas, anisotropy);
+}
+
+export function createBrushedMetalRoughnessTexture(anisotropy: number): THREE.CanvasTexture {
+  const [canvas, ctx] = makeCanvas(256, 256);
+  ctx.fillStyle = '#9a9a9a';
+  ctx.fillRect(0, 0, 256, 256);
+  // Cepillado horizontal: miles de micro-arañazos alineados, como latón pulido a mano.
+  let seed = 1337;
+  const rnd = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 1400; i++) {
+    const y = rnd() * 256;
+    const x = rnd() * 256;
+    const len = 24 + rnd() * 140;
+    const shade = Math.floor(110 + rnd() * 110);
+    ctx.strokeStyle = `rgba(${shade},${shade},${shade},0.55)`;
+    ctx.lineWidth = 0.6 + rnd() * 1.1;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + len, y + (rnd() - 0.5) * 1.4);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  tex.anisotropy = anisotropy;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function createPlasterBumpTexture(anisotropy: number): THREE.CanvasTexture {
+  const [canvas, ctx] = makeCanvas(256, 256);
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, 256, 256);
+  let seed = 4242;
+  const rnd = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  // Grano de yeso pintado: manchas suaves de altura, sin ruido duro.
+  for (let i = 0; i < 4200; i++) {
+    const x = rnd() * 256;
+    const y = rnd() * 256;
+    const r = 2 + rnd() * 9;
+    const g = Math.floor(98 + rnd() * 60);
+    ctx.fillStyle = `rgba(${g},${g},${g},0.15)`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(5, 3);
+  tex.anisotropy = anisotropy;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 export function createContactShadowTexture(): THREE.CanvasTexture {
@@ -669,13 +532,14 @@ export function createPhotocallTexture(anisotropy: number): THREE.CanvasTexture 
 
 export function createPoolTileTexture(anisotropy: number): THREE.CanvasTexture {
   const [canvas, ctx] = makeCanvas(256, 256);
-  ctx.fillStyle = '#b8156e';
+  ctx.fillStyle = '#1f7f86';
   ctx.fillRect(0, 0, 256, 256);
 
+  // Mosaico aqua y turquesa: contraste complementario con la ciudad rosa.
   const cell = 32;
   for (let y = 0; y < 8; y++) {
     for (let x = 0; x < 8; x++) {
-      const shade = (x + y) % 3 === 0 ? '#f472b6' : (x + y) % 2 === 0 ? '#e0218a' : '#d61f7f';
+      const shade = (x + y) % 3 === 0 ? '#8ad9d2' : (x + y) % 2 === 0 ? '#2fa3a8' : '#238c96';
       ctx.fillStyle = shade;
       ctx.fillRect(x * cell + 2, y * cell + 2, cell - 4, cell - 4);
     }
