@@ -22,6 +22,8 @@ dist/
 # --- higiene universal ---
 node_modules/
 dist/
+!experiences/michelle-room/dist/
+!experiences/michelle-room/dist/**
 build/
 .next/
 out/
