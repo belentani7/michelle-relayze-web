@@ -1,0 +1,6 @@
+{
+  "name": "MICHELLE'S ROOM — Get Ready for the Crown",
+  "description": "Interactive 3D dollhouse fashion game, music stage, and biographical universe of Michelle Relayze.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
