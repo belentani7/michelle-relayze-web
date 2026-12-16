@@ -407,10 +407,6 @@ class QueenSynthEngine {
     noise.start(t);
   }
 
-  public guide(hz:number){
-    const ctx=this.ensureContext();
-    if(ctx&&!this.isMuted)this.playTone(hz,'sine',ctx.currentTime,.65,.14,2200);
-  }
   public playVocalChop() {
     const ctx = this.ensureContext();
     if (!ctx || this.isMuted) return;

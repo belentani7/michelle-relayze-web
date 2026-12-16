@@ -12,3 +12,4 @@ public/assets/aistudio/
 .env
 .env.*
 !.env.example
+.vercel

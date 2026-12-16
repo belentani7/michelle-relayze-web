@@ -28,22 +28,22 @@ export const CAMERA_PRESETS: Record<
   { position: [number, number, number]; target: [number, number, number] }
 > = {
   'box-intro': { position: [0.0, 2.15, 7.6], target: [0.0, 1.65, -0.2] },
-  overview: { position: [9.2, 5.8, 12.4], target: [2.5, 1.7, -0.15] },
+  overview: { position: [1.9, 2.15, 5.7], target: [0.0, 1.25, -0.85] },
   'music-table': { position: [-1.45, 1.72, 1.52], target: [-3.32, 0.96, 0.56] },
   wardrobe: { position: [-1.1, 2.4, 2.1], target: [-3.9, 1.7, -2.0] },
   vanity: { position: [1.5, 2.1, 2.2], target: [3.6, 1.4, -1.6] },
-  mirror: { position: [0.46, 1.56, 1.45], target: [-0.14, 1.04, -0.45] },
+  mirror: { position: [0.5, 1.32, 2.55], target: [0.0, 0.98, -0.4] },
   'beauty-closeup': { position: [0.18, 1.66, 0.42], target: [-0.16, 1.56, -0.38] },
   crowns: { position: [1.2, 2.3, 1.7], target: [3.35, 1.55, 0.7] },
   'tv-lounge': { position: [0.6, 2.0, 4.1], target: [2.75, 1.15, 2.15] },
   'bed-corner': { position: [1.4, 2.6, 2.7], target: [-0.2, 1.45, -3.1] },
   'desk-miau': { position: [1.4, 2.2, 2.7], target: [3.7, 1.25, -0.3] },
-  'grand-foyer': { position: [11.2, 3.8, 7.6], target: [7.6, 1.85, -1.2] },
-  'rooftop-pool': { position: [11.8, 6.3, 6.4], target: [7.9, 3.25, -0.8] },
-  runway: { position: [0.9, 2.3, 9.0], target: [0.0, 1.3, 2.0] },
+  'grand-foyer': { position: [9.4, 2.05, 7.2], target: [7.6, 1.25, 0.4] },
+  'rooftop-pool': { position: [11.2, 5.6, 6.2], target: [7.9, 3.2, -0.8] },
+  runway: { position: [0.9, 1.95, 11.5], target: [0.0, 1.55, 3.0] },
   coronation: { position: [0.0, 1.72, 1.52], target: [0.0, 1.25, -0.4] },
   'dog-corner': { position: [-0.35, 1.15, 1.82], target: [-1.05, 0.34, 0.35] },
-  'studio-booth': { position: [10.7, 3.0, 9.4], target: [6.9, 1.2, 4.9] },
+  'studio-booth': { position: [2.9, 2.75, 9.2], target: [6.9, 1.1, 5.4] },
 };
 
 export const DISCOGRAPHY: TrackEntry[] = [
@@ -62,8 +62,12 @@ export const DISCOGRAPHY: TrackEntry[] = [
     lyricsExcerpt: [
       'Mírame entrar, tacones de cristal,',
       'La noche entera empieza a brillar.',
+      'De Lima a Barcelona sin mirar atrás,',
+      'La gata coqueta marca el compás.',
       'No pido permiso para ser quien soy,',
-      'La gata coqueta marca el compás de hoy.',
+      'Corona y terciopelo en cada paso que doy.',
+      'Miau en la cabina, sube el reflector,',
+      'Esta pasarela late con mi propio calor.',
     ],
     credits: [
       { role: 'Voz e Interpretación', name: 'Michelle Relayze' },
@@ -295,7 +299,7 @@ export const ROOM_OBJECTS: RoomObjectStory[] = [
   {
     id: 'tv-reinas',
     name: 'Televisor Rosa · La Casa de las Reinas',
-    subtitle: 'Reality de mujeres trans (2023)',
+    subtitle: 'Primer reality de mujeres trans del mundo (2023)',
     category: 'cinema',
     cameraPreset: 'tv-lounge',
     worldPosition: [2.5, 1.15, 2.6],
@@ -303,7 +307,7 @@ export const ROOM_OBJECTS: RoomObjectStory[] = [
     highlightColor: '#E0218A',
     yearOrEra: '2023 · YouTube & Sala Aquarella',
     storyParagraphs: [
-      'Michelle Relayze creó, dirigió y condujo "La Casa de las Reinas" (2023), reconocido como un reality protagonizado por mujeres trans.',
+      'Michelle Relayze creó, dirigió y condujo "La Casa de las Reinas" (2023), reconocido como el primer reality de la historia protagonizado por mujeres trans.',
       'Durante 5 episodios de una hora, 10 concursantes de distintas comunidades autónomas de España compitieron en fotografía, pasarela y videoclip ("La gata bajo la lluvia" de Rocío Dúrcal), culminando en una gala en la Sala Aquarella co-presentada con Marc Florenza donde las participantes le regalaron su propia corona.',
     ],
     facts: [
@@ -382,16 +386,23 @@ export const ROOM_OBJECTS: RoomObjectStory[] = [
   {
     id: 'diary',
     name: 'Diario de Terciopelo',
-    subtitle: 'Cuaderno creativo de la mansi?n',
+    subtitle: 'Raíces, familia y referentes personales',
     category: 'biography',
     cameraPreset: 'bed-corner',
     worldPosition: [-1.75, 1.0, -2.5],
     interactionRadius: 1.4,
     highlightColor: '#F6C3DB',
-    yearOrEra: 'Universo de ficci?n',
-    storyParagraphs: ['Este diario ficticio celebra la imaginaci?n y el proceso creativo de QUEENHOUSE.'],
+    yearOrEra: 'Biografía Autorizada',
+    storyParagraphs: [
+      'En sus entrevistas más íntimas, Michelle recuerda con gratitud el apoyo incondicional de su madre, a quien rinde homenaje públicamente, y la fuerza con la que decidió vivir sin esconderse desde joven.',
+      'Entre sus grandes referentes cita a la icónica modelo británica Caroline Cossey, a su mejor amigo Mayo y a su "madre trans" Sashi, a quien conoció compitiendo en Perú.',
+    ],
+    facts: [
+      { label: 'Inicio como modelo', value: '16 años (diseño de moda)' },
+      { label: 'Referente de infancia', value: 'Caroline Cossey' },
+    ],
     links: [],
-    sources: ['Narrativa interactiva QUEENHOUSE'],
+    sources: ['The Heroines of My Life (2020)'],
     actionType: 'story',
   },
   {
@@ -411,6 +422,7 @@ export const ROOM_OBJECTS: RoomObjectStory[] = [
     facts: [
       { label: 'Agencia', value: 'Miau Events (@miau_events)' },
       { label: 'Talent Show 2026', value: 'Queen Dolls · Believe Club Barcelona' },
+      { label: 'Impacto en Venues', value: 'ROI 4,375 · Cross-selling 18,75' },
     ],
     links: [
       {

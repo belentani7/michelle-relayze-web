@@ -1,10 +1,10 @@
-import { ArtistLinks } from './CollectorIntro';
 import React, { useEffect, useState } from 'react';
 import {
   Camera,
   Cat,
   Crown,
   Dog,
+  FileText,
   Pause,
   Play,
   Sliders,
@@ -95,7 +95,6 @@ export const MusicStudioModal: React.FC<MusicStudioModalProps> = ({
           <h2 className="mt-0.5 font-display text-xl sm:text-2xl font-bold text-[#fff9fc]">
             Cabina &amp; Mesa de Mezclas
           </h2>
-          <p className="mt-1 text-xs text-[#f6c3db]">Audio sintetizado del juego, no grabaciones oficiales.</p><ArtistLinks />
         </div>
 
         <button
@@ -280,6 +279,23 @@ export const MusicStudioModal: React.FC<MusicStudioModalProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Letra de Cabina para Ensayo */}
+        {activeTrack.lyricsExcerpt.length > 0 && (
+          <div className="rounded-xl border border-[#d4af37]/30 bg-[#250e1c] p-3.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#f7e7ce]">
+                <FileText className="w-3.5 h-3.5 text-[#e0218a]" aria-hidden="true" />
+                <span>Letra de Ensayo · {activeTrack.keySignature}</span>
+              </span>
+            </div>
+            <div className="max-h-32 overflow-y-auto queen-scroll rounded-lg border border-white/10 bg-[#14060e] px-3 py-2.5 space-y-1 text-xs leading-relaxed text-[#fff9fc]/90 italic">
+              {activeTrack.lyricsExcerpt.map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Camera shortcut to physical 3D Vocal Booth & Softbox Studio */}
         <button

@@ -308,7 +308,7 @@ export const StoryDrawer: React.FC<StoryDrawerProps> = ({
         {obj.facts && obj.facts.length > 0 && (
           <div className="space-y-2 border-t border-white/10 pt-3">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-[#f7e7ce]">
-              Referencias editoriales
+              Datos Verificados
             </h3>
             <dl className="space-y-1.5 text-xs">
               {obj.facts.map((fact) => (

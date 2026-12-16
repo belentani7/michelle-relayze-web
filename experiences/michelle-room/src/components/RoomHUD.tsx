@@ -19,6 +19,8 @@ import {
   Sun,
   Volume2,
   VolumeX,
+  Camera,
+  Clapperboard,
 } from 'lucide-react';
 import { MANSION_WINGS, ROOM_OBJECTS } from '../content/manifest';
 import type { LightingMood, MansionWingId, RoomObjectId } from '../types/queenhouse';
@@ -41,11 +43,13 @@ interface RoomHUDProps {
   onSelectWing: (wingId: MansionWingId) => void;
   onOpenArchive: () => void;
   onPause: () => void;
+  isTheaterMode?: boolean;
+  onToggleTheater?: () => void;
   onSelectObject: (id: RoomObjectId) => void;
   onOpenDressUp: () => void;
   onOpenDogDressUp: () => void;
   onOpenMusic: () => void;
-  onSalon:()=>void;
+  onPhoto: () => void;
   onOpenStudio: () => void;
   onOpenRhythmGame: () => void;
   onOpenMiau: () => void;
@@ -71,11 +75,13 @@ export const RoomHUD: React.FC<RoomHUDProps> = ({
   onSelectWing,
   onOpenArchive,
   onPause,
+  isTheaterMode = false,
+  onToggleTheater,
   onSelectObject,
   onOpenDressUp,
   onOpenDogDressUp,
   onOpenMusic,
-  onSalon,
+  onPhoto,
   onOpenStudio,
   onOpenRhythmGame,
   onOpenMiau,
@@ -87,7 +93,7 @@ export const RoomHUD: React.FC<RoomHUDProps> = ({
     : null;
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-4 sm:p-5">
+    <div className="queen-hud pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-4 sm:p-5">
       {/* Top Perimeter Bar: Left Identity + Right Compact Utilities */}
       <div className="flex items-start justify-between gap-2 sm:gap-4">
         {/* Top-Left Brand + Discovery Counter */}
@@ -229,6 +235,29 @@ export const RoomHUD: React.FC<RoomHUDProps> = ({
           >
             <Pause className="w-4 h-4" aria-hidden="true" />
           </button>
+
+          {onToggleTheater && (
+            <button
+              type="button"
+              tabIndex={-1}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onToggleTheater();
+              }}
+              aria-pressed={isTheaterMode}
+              aria-label={isTheaterMode ? 'Salir del modo cine [C]' : 'Modo cine [C]'}
+              title="Modo cine [C] — oculta el HUD"
+              className={`flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                isTheaterMode
+                  ? 'border-[#e0218a] bg-[#e0218a] text-white'
+                  : 'border-[#d4af37]/40 text-[#f7e7ce] hover:bg-[#3a162c]'
+              }`}
+              style={isTheaterMode ? undefined : { backgroundColor: 'rgba(26, 11, 20, 0.88)' }}
+            >
+              <Clapperboard className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden md:inline">{isTheaterMode ? 'Salir cine' : 'Modo cine'}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -260,11 +289,10 @@ export const RoomHUD: React.FC<RoomHUDProps> = ({
           >
             {/* Row 1: Primary Experience Tabs + Golden Elevator Wings */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 max-[760px]:overflow-x-auto max-[760px]:flex-nowrap min-w-0">
                 <button
                   type="button"
-                  onClick={onSalon} className="shrink-0 rounded-full bg-[#ffdfbc] text-[#321025] px-3 min-h-11 text-xs font-semibold">Camerino</button>
-                <button type="button" onClick={onOpenDressUp}
+                  onClick={onOpenDressUp}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#e0218a] px-2.5 sm:px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#c51877] cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Shirt className="w-3.5 h-3.5" aria-hidden="true" />
@@ -292,6 +320,15 @@ export const RoomHUD: React.FC<RoomHUDProps> = ({
                   <span>{isMusicPlaying ? 'Sonando · CD' : 'CD La Gata'}</span>
                 </button>
 
+                <button
+                  type="button"
+                  onClick={onPhoto}
+                  aria-label="Abrir Fotomatón"
+                  className="inline-flex items-center gap-1.5 shrink-0 rounded-xl border border-[#ffe4cd]/60 bg-[#ffe4cd] px-2.5 sm:px-3 py-2 text-xs font-semibold text-[#321328] transition-colors hover:bg-[#fff1e2] cursor-pointer whitespace-nowrap"
+                >
+                  <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Fotomatón</span>
+                </button>
                 <button
                   type="button"
                   onClick={onOpenStudio}
