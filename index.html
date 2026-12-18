@@ -760,10 +760,29 @@ html.js [data-reveal="right"]{transform:translateX(34px)}
 @media(max-width:780px){.music-era-grid{grid-template-columns:1fr}.music-era-portrait{max-width:480px;aspect-ratio:5/4}.music-era-copy h3{font-size:clamp(52px,12vw,90px)}}
 @media(prefers-reduced-motion:reduce){.music-era-portrait img{transition:none}}
 </style>
-<style id="bfx-overflow">html{max-width:100%}body{overflow-x:clip;max-width:100vw}img,video{max-width:100%;height:auto}</style>
+<style id="bfx-overflow">
+html{max-width:100%}body{overflow-x:clip;max-width:100vw}img,video{max-width:100%;height:auto}
+#preloader{display:none!important}
+html.js body,html.js a,html.js button{cursor:revert}
+html.js .cursor{display:none!important}
+.hero-grid>*{min-width:0}
+.hero-title{overflow-wrap:anywhere;font-size:clamp(2.6rem,10vw,148px)}
+.hero-ctas{flex-wrap:wrap}
+.btn,.burger{min-height:44px;max-width:100%}
+#mnav{inset:var(--nav-h) 0 auto;max-height:calc(100dvh - var(--nav-h));overflow-y:auto;overscroll-behavior:contain;justify-content:flex-start;padding:1rem 8% 2rem}
+#mnav a{min-height:44px;font-size:clamp(1.3rem,5vw,2.4rem);line-height:1.2}
+@media(max-width:900px){body.menu-open #nav{background:var(--noir)}}
+@media(min-width:901px){#mnav{display:none!important}}
+html:not(.js) #nav{position:relative;height:auto;padding-block:1rem}
+html:not(.js) .nav-in,html:not(.js) .nav-links{flex-wrap:wrap;gap:12px}
+html:not(.js) .nav-links{display:flex}
+html:not(.js) .burger{display:none}
+html:not(.js) #hero{padding-top:2rem}
+@media(prefers-reduced-motion:reduce){.grain{display:none!important}}
+</style>
 </head>
 <body>
-<a class="skip-link" href="#bio">Saltar al contenido</a>
+<a class="skip-link" href="#main-content">Saltar al contenido</a>
 
 <!-- ═══ PRELOADER ═══ -->
 <div id="preloader" aria-hidden="true">
@@ -802,7 +821,7 @@ html.js [data-reveal="right"]{transform:translateX(34px)}
       <a href="#musica">Música</a>
     </nav>
     <a class="nav-cta" href="https://www.instagram.com/michelle_relayze/" target="_blank" rel="noopener noreferrer">Instagram</a>
-    <button class="burger" id="burger" aria-label="Abrir menú" aria-expanded="false" aria-controls="mnav">
+    <button type="button" class="burger" id="burger" aria-label="Menú principal" aria-expanded="false" aria-controls="mnav">
       <span></span><span></span><span></span>
     </button>
   </div>
@@ -810,7 +829,7 @@ html.js [data-reveal="right"]{transform:translateX(34px)}
 </header>
 
 <!-- menú móvil -->
-<nav id="mnav" aria-label="Menú móvil">
+<nav id="mnav" aria-label="Menú móvil" inert>
   <a href="#bio"><small>01</small>Biografía</a>
   <a href="#corona"><small>02</small>Corona</a>
   <a href="#cine"><small>03</small>Cine &amp; TV</a>
@@ -820,7 +839,7 @@ html.js [data-reveal="right"]{transform:translateX(34px)}
   <a href="#musica"><small>08</small>Música</a>
 </nav>
 
-<main>
+<main id="main-content" tabindex="-1">
 <!-- ═══ HERO ═══ -->
 <section id="hero" aria-label="Presentación">
   <div class="hero-glow" aria-hidden="true"></div>
@@ -1517,89 +1536,18 @@ html.js [data-reveal="right"]{transform:translateX(34px)}
    MICHELLE RELAYZE — JS (OOP, sin dependencias externas)
    Preloader · Cursor · Nav · Reveals · Quotes · Lightbox · GitHub
    ============================================================ */
-document.documentElement.classList.add('js');
+// Enable progressive enhancements only after the document is ready.
 
 const Motion = {
   reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches
 };
-
-/* ---------- Preloader ---------- */
-class Preloader {
-  constructor(onDone){
-    this.el = document.getElementById('preloader');
-    this.count = document.getElementById('pl-count');
-    this.bar = document.getElementById('pl-bar-fill');
-    this.onDone = onDone;
-  }
-  start(){
-    if (Motion.reduced || !this.el) return this.finish(true);
-    const t0 = performance.now(), dur = 1500;
-    const tick = (now) => {
-      const p = Math.min((now - t0) / dur, 1);
-      const eased = 1 - Math.pow(1 - p, 3);
-      const v = Math.round(eased * 100);
-      this.count.textContent = String(v).padStart(3, '0');
-      this.bar.style.transform = 'scaleX(' + eased + ')';
-      if (p < 1) requestAnimationFrame(tick);
-      else setTimeout(() => this.finish(false), 220);
-    };
-    requestAnimationFrame(tick);
-  }
-  finish(instant){
-    if (instant){
-      this.el && this.el.remove();
-      this.onDone();
-      return;
-    }
-    document.body.classList.add('loader-done');
-    this.el.addEventListener('transitionend', () => {
-      this.el.remove();
-      this.onDone();
-    }, { once: true });
-  }
-}
-
-/* ---------- Cursor ---------- */
-class Cursor {
-  constructor(){
-    this.root = document.querySelector('.cursor');
-    if (!this.root || Motion.reduced || !window.matchMedia('(pointer:fine)').matches){
-      if (this.root) this.root.style.display = 'none';
-      return;
-    }
-    this.dot = this.root.querySelector('.cursor-dot');
-    this.ring = this.root.querySelector('.cursor-ring');
-    this.x = innerWidth / 2; this.y = innerHeight / 2;
-    this.rx = this.x; this.ry = this.y;
-    this.bind(); this.loop();
-  }
-  bind(){
-    addEventListener('mousemove', e => {
-      this.x = e.clientX; this.y = e.clientY;
-      this.dot.style.left = this.x + 'px';
-      this.dot.style.top = this.y + 'px';
-    }, { passive: true });
-    document.addEventListener('mouseover', e => {
-      if (e.target.closest('[data-cursor="view"]')) this.root.classList.add('is-view');
-      else this.root.classList.remove('is-view');
-      if (e.target.closest('a,button,.q-dots button')) this.root.classList.add('is-hover');
-      else this.root.classList.remove('is-hover');
-    });
-  }
-  loop(){
-    this.rx += (this.x - this.rx) * 0.16;
-    this.ry += (this.y - this.ry) * 0.16;
-    this.ring.style.left = this.rx + 'px';
-    this.ring.style.top = this.ry + 'px';
-    requestAnimationFrame(() => this.loop());
-  }
-}
 
 /* ---------- Nav ---------- */
 class Nav {
   constructor(){
     this.nav = document.getElementById('nav');
     this.burger = document.getElementById('burger');
+    this.menu = document.getElementById('mnav');
     this.links = [...document.querySelectorAll('#mnav a')];
     this.sections = [...document.querySelectorAll('main section[id]')];
     this.navAnchors = [...document.querySelectorAll('.nav-links a')];
@@ -1610,8 +1558,24 @@ class Nav {
     addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
     this.burger.addEventListener('click', () => this.toggle());
-    this.links.forEach(a => a.addEventListener('click', () => this.close()));
-    addEventListener('keydown', e => { if (e.key === 'Escape') this.close(); });
+    this.links.forEach(a => a.addEventListener('click', () => {
+      const target = document.getElementById(a.hash.slice(1));
+      this.close(false);
+      if (target) { target.setAttribute('tabindex', '-1'); target.focus({preventScroll:true}); }
+    }));
+    addEventListener('keydown', e => {
+      if (e.key === 'Escape' && this.burger.getAttribute('aria-expanded') === 'true') {
+        this.close(true);
+        e.preventDefault();
+      }
+    });
+    document.addEventListener('focusin', e => {
+      if (this.burger.getAttribute('aria-expanded') === 'true' && !this.menu.contains(e.target) && !this.nav.contains(e.target)) this.close(false);
+    });
+    document.addEventListener('click', e => {
+      if (!this.menu.contains(e.target) && !this.nav.contains(e.target)) this.close(false);
+    });
+    window.matchMedia('(min-width:901px)').addEventListener('change', e => { if(e.matches) this.close(false); });
 
     if ('IntersectionObserver' in window){
       const spy = new IntersectionObserver(entries => {
@@ -1627,12 +1591,14 @@ class Nav {
   toggle(){
     const open = document.body.classList.toggle('menu-open');
     this.burger.setAttribute('aria-expanded', String(open));
-    document.body.style.overflow = open ? 'hidden' : '';
+    this.menu.inert = !open;
+    if (open) this.links[0]?.focus({preventScroll:true});
   }
-  close(){
+  close(restoreFocus = false){
     document.body.classList.remove('menu-open');
     this.burger.setAttribute('aria-expanded', 'false');
-    document.body.style.overflow = '';
+    this.menu.inert = true;
+    if (restoreFocus) this.burger.focus({preventScroll:true});
   }
 }
 
@@ -1672,17 +1638,12 @@ class Quotes {
     this.idx = document.getElementById('quote-idx');
     this.dots = document.getElementById('quote-dots');
     this.build();
-    if (!Motion.reduced) this.timer = setInterval(() => this.go(this.i + 1), 5200);
-    const sec = document.getElementById('quotes');
-    sec.addEventListener('mouseenter', () => this.timer && clearInterval(this.timer));
-    sec.addEventListener('mouseleave', () => {
-      if (Motion.reduced || this.timer) return;
-      this.timer = setInterval(() => this.go(this.i + 1), 5200);
-    });
+    // Quotes are visitor-controlled: no unsolicited rotating text or repeating timer.
   }
   build(){
     this.data.forEach((_, n) => {
       const b = document.createElement('button');
+      b.type = 'button';
       b.setAttribute('aria-label', 'Frase ' + (n + 1));
       b.addEventListener('click', () => this.go(n));
       this.dots.appendChild(b);
@@ -1700,7 +1661,10 @@ class Quotes {
   paint(){
     this.text.textContent = this.data[this.i];
     this.idx.textContent = (this.i + 1) + ' / ' + this.data.length;
-    [...this.dots.children].forEach((d, n) => d.classList.toggle('is-on', n === this.i));
+    [...this.dots.children].forEach((d, n) => {
+      d.classList.toggle('is-on', n === this.i);
+      d.setAttribute('aria-pressed', String(n === this.i));
+    });
   }
 }
 
@@ -1905,8 +1869,10 @@ class Shaft {
 /* ---------- App ---------- */
 class App {
   static init(){
+    document.body.classList.add('is-loaded');
+    document.documentElement.classList.add('js');
+    document.getElementById('preloader')?.remove();
     new ImageGuard();
-    new Cursor();
     new Nav();
     new Reveals();
     new Quotes();
@@ -1915,9 +1881,6 @@ class App {
     const year = document.getElementById('footer-year');
     if (year) year.textContent = String(new Date().getFullYear());
 
-    new Preloader(() => {
-      document.body.classList.add('is-loaded');
-    }).start();
   }
 }
 document.addEventListener('DOMContentLoaded', App.init);
