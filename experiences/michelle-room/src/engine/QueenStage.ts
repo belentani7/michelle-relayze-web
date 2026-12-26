@@ -475,8 +475,11 @@ export class QueenStage {
 
   private frameTitle() {
     const title = 1 - this.doorsOpenProgress;
-    // Keep the companion on the lit side of the title at tablet widths.
-    this.companionDog.group.position.x = -1.05 + 0.27 * title;
+    // Center the pet on its cushion in the suite. On narrow covers the
+    // cushion stays just outside the frame until the camera pulls back.
+    const portrait = this.camera.aspect < 0.95;
+    const coverX = portrait ? -1.36 : -0.78;
+    this.companionDog.group.position.x = THREE.MathUtils.lerp(-1.05, coverX, title);
     if (title <= 0) {
       this.camera.clearViewOffset();
       return;
