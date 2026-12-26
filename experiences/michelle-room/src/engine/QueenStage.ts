@@ -1,7 +1,9 @@
+import { defaultQuality, QUALITY_KEY, renderRatio, type Quality } from './graphics';
 import gsap from 'gsap';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
@@ -74,16 +76,37 @@ export class QueenStage {
   private readonly softMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   private footlights?: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
 
-  private resolution(w: number, h: number) {
-    return this.isSoftwareGl ? 1 : Math.min(devicePixelRatio || 1, this.mobile ? 1.5 : 2,
-      Math.sqrt((this.mobile ? 850000 : 2600000) / Math.max(1,w*h)));
+  private quality: Quality;
+  private baseSpotIntensity = 0;
+  private readonly baseSpotColor = new THREE.Color();
+
+  public getQuality() {
+    return this.quality;
+  }
+
+  public setQuality(quality: Quality) {
+    this.quality = quality;
+    try { localStorage.setItem(QUALITY_KEY, quality); } catch { /* Session only */ }
+    this.slowFrameStreak = this.fastFrameStreak = this.qualityCooldownMs = 0;
+    this.builtRoom.setMirrorSize(this.mirrorSize());
+    this.handleResize();
+  }
+
+  private mirrorSize() {
+    return this.quality === 'max' ? (this.mobile ? 768 : 1024) : 512;
+  }
+
+  private resolution(width: number, height: number) {
+    return renderRatio({ width, height, dpr: window.devicePixelRatio || 1,
+      maxSize: this.renderer.capabilities.maxTextureSize,
+      mobile: this.mobile, software: this.isSoftwareGl, quality: this.quality });
   }
 
   private isSoftwareGl: boolean;
   private isDisposed = false;
   private isPaused = false;
   private isHidden = false;
-  private usesAutoQuality = false;
+
   private qualityCooldownMs = 0;
   private slowFrameStreak = 0;
   private fastFrameStreak = 0;
@@ -170,12 +193,17 @@ export class QueenStage {
     this.container = container;
     this.callbacks = callbacks;
     this.isSoftwareGl = detectSoftwareGl();
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(QUALITY_KEY); } catch { /* Private browsing */ }
+    this.quality = defaultQuality(saved, this.mobile, this.isSoftwareGl);
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: !this.isSoftwareGl,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: false,
     });
+    const canCompose = !this.isSoftwareGl && (this.renderer.extensions.has('EXT_color_buffer_float')
+      || this.renderer.extensions.has('EXT_color_buffer_half_float'));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     // Neutral conserva el rosa saturado y evita el viraje a amarillo/blanco de ACES.
     this.renderer.toneMapping = THREE.NeutralToneMapping;
@@ -184,9 +212,6 @@ export class QueenStage {
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    // Auto-quality: en pantallas de alta densidad y hardware normal, baja antes que trabar.
-    this.usesAutoQuality = !this.isSoftwareGl && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
     this.renderer.setSize(width, height);
@@ -206,12 +231,12 @@ export class QueenStage {
     this.envMapTex = pmremGenerator.fromScene(studioEnv.scene, 0.035, 0.1, 100).texture;
     studioEnv.dispose();
     this.scene.environment = this.envMapTex;
-    this.scene.environmentIntensity = 0.75;
+    this.scene.environmentIntensity = 1.12;
     pmremGenerator.dispose();
 
     // Camera & Initial Box or Overview Framing
     const aspect = width / height;
-    this.camera = new THREE.PerspectiveCamera(aspect < 0.85 ? 56 : 40, aspect, 0.1, 95);
+    this.camera = new THREE.PerspectiveCamera(aspect < 0.95 ? 56 : 40, aspect, 0.1, 95);
     const initialPreset = startOpen ? CAMERA_PRESETS.overview : CAMERA_PRESETS['box-intro'];
     this.camera.position.set(...initialPreset.position);
 
@@ -271,10 +296,10 @@ export class QueenStage {
     this.keyLight.position.set(6.5, 9.5, 8.0);
     this.keyLight.castShadow = !this.isSoftwareGl;
     this.keyLight.shadow.mapSize.set(2048, 2048);
-    this.keyLight.shadow.camera.left = -10;
+    this.keyLight.shadow.camera.left = -12;
     this.keyLight.shadow.camera.right = 14;
     this.keyLight.shadow.camera.top = 12;
-    this.keyLight.shadow.camera.bottom = -8;
+    this.keyLight.shadow.camera.bottom = -10;
     this.keyLight.shadow.camera.near = 1;
     this.keyLight.shadow.camera.far = 32;
     this.keyLight.shadow.bias = -0.0004;
@@ -291,7 +316,7 @@ export class QueenStage {
     this.fillLight.position.set(-2, 3.2, 9);
     this.scene.add(this.fillLight);
 
-    this.stageSpotLight = new THREE.SpotLight(0xffe9e2, 0.7, 22, Math.PI / 4.5, 0.65, 1.4);
+    this.stageSpotLight = new THREE.SpotLight(0xffe9e2, 0.7, 22, 0.42, 0.84, 1.4);
     this.stageSpotLight.position.set(0.6, 5.0, 3.2);
     this.stageSpotLight.target.position.set(0, 1.0, -0.2);
     this.scene.add(this.stageSpotLight);
@@ -328,9 +353,6 @@ export class QueenStage {
       blending:THREE.AdditiveBlending,size:.035,opacity:.22
     }));
     this.scene.add(this.footlights);
-    this.stageSpotLight.penumbra=.78;
-    this.keyLight.shadow.radius=3;
-
 
     // Build Multi-Wing Room & Avatar
     const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
@@ -341,8 +363,9 @@ export class QueenStage {
     this.builtRoom = buildMichelleRoom(
       anisotropy,
       this.shadowTex,
-      !this.isSoftwareGl,
-      pixelRatio
+      canCompose,
+      pixelRatio,
+      this.mirrorSize()
     );
     this.scene.add(this.builtRoom.roomGroup);
 
@@ -401,11 +424,10 @@ export class QueenStage {
     this.applyDoorTransforms(this.doorsOpenProgress);
 
     // Hardware Post-Processing Pipeline (Bloom + Optical Liquid Chromatic Aberration)
-    if (!this.isSoftwareGl) {
-      // Render target HDR con MSAA: el compositor por defecto pierde el antialiasing.
+    if (canCompose) {
+      // Avoid multisampling both HDR buffers. FXAA needs the sRGB output below.
       const composerTarget = new THREE.WebGLRenderTarget(width, height, {
         type: THREE.HalfFloatType,
-        samples: !this.mobile ? 4 : 0,
       });
       this.composer = new EffectComposer(this.renderer, composerTarget);
       this.composer.setPixelRatio(pixelRatio);
@@ -423,6 +445,7 @@ export class QueenStage {
       this.opticalPass = new ShaderPass(OpticalLiquidChromaticShader);
       this.composer.addPass(this.opticalPass);
       this.composer.addPass(new OutputPass());
+      this.composer.addPass(new FXAAPass());
 
       this.renderer.compile(this.scene, this.camera);
     }
@@ -445,7 +468,24 @@ export class QueenStage {
     const swingAngle = openFactor * 1.92; // Swing outward 110 deg
     this.builtRoom.wings.collectorLeftDoor.rotation.y = -swingAngle;
     this.builtRoom.wings.collectorRightDoor.rotation.y = swingAngle;
-    this.builtRoom.wings.collectorHeader.position.y = 3.38 + openFactor * 0.16;
+    this.builtRoom.wings.collectorHeader.position.y = 3.38 + openFactor * 1.8;
+    this.builtRoom.wings.collectorHeader.visible = openFactor < 0.99;
+    this.frameTitle();
+  }
+
+  private frameTitle() {
+    const title = 1 - this.doorsOpenProgress;
+    // Keep the companion on the lit side of the title at tablet widths.
+    this.companionDog.group.position.x = -1.05 + 0.27 * title;
+    if (title <= 0) {
+      this.camera.clearViewOffset();
+      return;
+    }
+    const { clientWidth: w, clientHeight: h } = this.container;
+    if (!w || !h) return;
+    const stacked = w / h < 0.95;
+    this.camera.setViewOffset(w, h, stacked ? 0 : -w * 0.19 * title,
+      stacked ? h * 0.19 * title : 0, w, h);
   }
 
   public openCollectorBoxAndEnter(presetId: CameraPresetId = 'overview') {
@@ -453,14 +493,14 @@ export class QueenStage {
     gsap.killTweensOf(this.doorAnimState);
     gsap.to(this.doorAnimState, {
       open: 1,
-      duration: 1.05,
+      duration: this.softMotion.matches ? 0 : 1.05,
       ease: 'power3.out',
       onUpdate: () => {
         this.doorsOpenProgress = this.doorAnimState.open;
         this.applyDoorTransforms(this.doorsOpenProgress);
       },
     });
-    this.focusPreset(presetId, false);
+    this.focusPreset(presetId, this.softMotion.matches);
   }
 
   public closeCollectorBoxForTitle() {
@@ -470,14 +510,14 @@ export class QueenStage {
     gsap.killTweensOf(this.doorAnimState);
     gsap.to(this.doorAnimState, {
       open: 0,
-      duration: 0.9,
+      duration: this.softMotion.matches ? 0 : 0.9,
       ease: 'power2.inOut',
       onUpdate: () => {
         this.doorsOpenProgress = this.doorAnimState.open;
         this.applyDoorTransforms(this.doorsOpenProgress);
       },
     });
-    this.focusPreset('box-intro', false);
+    this.focusPreset('box-intro', this.softMotion.matches);
   }
 
   public setCinematicTour(enabled: boolean) {
@@ -491,18 +531,14 @@ export class QueenStage {
   public focusWing(wingId: MansionWingId, presetId: CameraPresetId) {
     this.isCinematicTour = false;
     this.doorsOpenTarget = 1;
-    this.elevatorTargetY = getElevatorFloorY(wingId);
-    this.focusPreset(presetId, false);
-    // Cada ala tiene su propia identidad de luz.
-    if (wingId !== this.activeWing) {
-      this.activeWing = wingId;
-      this.applyLightingMood(this.activeMood, false);
-    }
+    this.focusPreset(presetId, this.softMotion.matches);
+    this.setActiveWing(wingId);
   }
 
   public setActiveWing(wingId: MansionWingId) {
     if (wingId === this.activeWing) return;
     this.activeWing = wingId;
+    this.elevatorTargetY = getElevatorFloorY(wingId);
     this.applyLightingMood(this.activeMood, false);
   }
 
@@ -606,7 +642,7 @@ export class QueenStage {
           hemi: [0xf2e2ea, 0.2], key: [0xfff0dc, 1.05], rim: [0xe8a8c8, 0.62], fill: [0xdce4f2, 0.16],
           spot: [0xffe6dc, 0.95], brow: [0xffc9dc, 0.5], exposure: 1.0, fog: 0.009, bg: 0x150711,
           spotPos: [0.4, 5.0, 3.2] as [number, number, number], spotTarget: [0, 1.0, -0.4] as [number, number, number],
-          browPos: [1.6, 3.2, 1.6] as [number, number, number],
+          browPos: [-0.75, 2.2, 1.05] as [number, number, number],
         };
     }
   }
@@ -623,11 +659,11 @@ export class QueenStage {
 
     const target = {
       hemiI: p.hemi[1] * (moodMul?.hemi ?? 1),
-      keyI: p.key[1] * (moodMul?.key ?? 1),
-      rimI: p.rim[1] * (moodMul?.rim ?? 1),
+      keyI: 1.23 * p.key[1] * (moodMul?.key ?? 1),
+      rimI: 1.6 * p.rim[1] * (moodMul?.rim ?? 1),
       fillI: p.fill[1] * (moodMul?.fill ?? 1),
-      spotI: p.spot[1] * (moodMul?.spot ?? 1),
-      browI: p.brow[1] * (moodMul?.spot ?? 1),
+      spotI: 14 * p.spot[1] * (moodMul?.spot ?? 1),
+      browI: 4.5 * p.brow[1] * (moodMul?.spot ?? 1),
       exposure: p.exposure * (moodMul?.exposure ?? 1),
       fog: p.fog,
       hemiHex: p.hemi[0],
@@ -638,6 +674,8 @@ export class QueenStage {
     };
 
     // Posiciones del foco y el acento (instantáneas: definen la composición)
+    this.baseSpotColor.setHex(mood === 'cabaret' ? 0xffafd3 : mood === 'runway' ? 0xffe6bc : p.spot[0]);
+    this.browLight.color.setHex(p.brow[0]);
     this.stageSpotLight.position.set(...p.spotPos);
     this.stageSpotLight.target.position.set(...p.spotTarget);
     this.stageSpotLight.target.updateMatrixWorld();
@@ -654,7 +692,7 @@ export class QueenStage {
     this.lightFrom.keyI = this.keyLight.intensity;
     this.lightFrom.rimI = this.rimLight.intensity;
     this.lightFrom.fillI = this.fillLight.intensity;
-    this.lightFrom.spotI = this.stageSpotLight.intensity;
+    this.lightFrom.spotI = this.baseSpotIntensity;
     this.lightFrom.browI = this.browLight.intensity;
     this.lightFrom.exposure = this.renderer.toneMappingExposure;
     this.lightFrom.fog = (this.scene.fog as THREE.FogExp2).density;
@@ -677,7 +715,7 @@ export class QueenStage {
     this.keyLight.intensity = t.keyI;
     this.rimLight.intensity = t.rimI;
     this.fillLight.intensity = t.fillI;
-    this.stageSpotLight.intensity = t.spotI;
+    this.baseSpotIntensity = t.spotI;
     this.browLight.intensity = t.browI;
     this.hemiLight.color.setHex(t.hemiHex);
     this.keyLight.color.setHex(t.keyHex);
@@ -750,12 +788,17 @@ export class QueenStage {
     this.controls.update();
   }
 
+  private renderFrame() {
+    if (this.composer) this.composer.render();
+    else this.renderer.render(this.scene, this.camera);
+  }
+
   public captureCurrentFrame(): string {
-    if (this.composer && !this.isSoftwareGl) this.composer.render();
-    else this.renderer.render(this.scene,this.camera);
-    const screen=this.renderer.domElement;
-    const frame=document.createElement('canvas');
-    const scale=Math.min(1,1440/Math.max(screen.width,screen.height));
+    this.renderFrame();
+    const screen = this.renderer.domElement;
+    const frame = document.createElement('canvas');
+    const maxSide = this.quality === 'max' ? 2560 : 1440;
+    const scale = Math.min(1, maxSide / Math.max(screen.width, screen.height));
     frame.width=Math.max(1,Math.round(screen.width*scale));
     frame.height=Math.max(1,Math.round(screen.height*scale));
     frame.getContext('2d')!.drawImage(screen,0,0,frame.width,frame.height);
@@ -771,7 +814,7 @@ export class QueenStage {
     this.applyDoorTransforms(1);
     this.avatar.snapPoseForCoronation();
     this.focusPreset('coronation', true);
-    this.renderer.render(this.scene, this.camera);
+    this.renderFrame();
     return this.renderer.domElement.toDataURL('image/png');
   }
 
@@ -781,20 +824,12 @@ export class QueenStage {
     const h = Math.max(1, this.container.clientHeight);
     const aspect = w / h;
     this.camera.aspect = aspect;
-    this.camera.fov = aspect < 0.85 ? 56 : 40;
+    this.camera.fov = aspect < 0.95 ? 56 : 40;
     this.camera.updateProjectionMatrix();
-    const ratio = this.resolution(w,h);
-    if (this.renderer.getPixelRatio() !== ratio) {
-      this.renderer.setPixelRatio(ratio);
-      this.composer?.setPixelRatio(ratio);
-    }
+    this.frameTitle();
+    this.applyPixelRatio(this.resolution(w,h));
     this.renderer.setSize(w, h);
-    if (this.composer) {
-      this.composer.setSize(w, h);
-    }
-    if (this.bloomPass) {
-      this.bloomPass.resolution.set(Math.floor(w / 2), Math.floor(h / 2));
-    }
+    this.composer?.setSize(w, h);
   };
 
   private updateRayFromEvent(event: PointerEvent | MouseEvent): RoomObjectId | null {
@@ -905,8 +940,8 @@ export class QueenStage {
       return;
     }
 
-    // Auto-calidad móvil: si el frame tarda > 34 ms de forma sostenida, baja píxel ratio.
-    if (!this.isSoftwareGl && !this.isPaused) {
+    // Calidad automática: si el frame tarda > 34 ms de forma sostenida, baja píxel ratio.
+    if (this.quality === 'auto' && !this.isSoftwareGl && !this.isPaused) {
       this.qualityCooldownMs = Math.max(0, this.qualityCooldownMs - rawDt * 1000);
       if (rawDt > 0.034) {
         this.slowFrameStreak += 1;
@@ -915,14 +950,15 @@ export class QueenStage {
         this.fastFrameStreak += 1;
         this.slowFrameStreak = 0;
       }
-      if (this.usesAutoQuality && this.qualityCooldownMs <= 0) {
+      if (this.qualityCooldownMs <= 0) {
         const current = this.renderer.getPixelRatio();
+        const limit = this.resolution(this.container.clientWidth, this.container.clientHeight);
         if (this.slowFrameStreak > 40 && current > 0.85) {
           this.applyPixelRatio(Math.max(0.8, current - 0.15));
           this.slowFrameStreak = 0;
           this.qualityCooldownMs = 2500;
-        } else if (this.fastFrameStreak > 240 && current < 1.6 && document.hidden === false) {
-          this.applyPixelRatio(Math.min(1.6, current + 0.1));
+        } else if (this.fastFrameStreak > 240 && current < limit && document.hidden === false) {
+          this.applyPixelRatio(Math.min(limit, current + 0.1));
           this.fastFrameStreak = 0;
           this.qualityCooldownMs = 4000;
         }
@@ -960,7 +996,7 @@ export class QueenStage {
         this.camera.position.lerp(_tourPos, alpha);
         this.controls.target.lerp(_tourLook, alpha);
       } else if (this.isCameraGliding) {
-        const alpha = 1 - Math.exp(-5.5 * dt);
+        const alpha = 1 - Math.exp(-5.5 * Math.min(rawDt, 1));
         this.camera.position.lerp(_desiredCamPos, alpha);
         this.controls.target.lerp(_desiredTarget, alpha);
         if (
@@ -974,7 +1010,7 @@ export class QueenStage {
       }
 
       this.controls.update();
-      this.stepLightTween(dt);
+      this.stepLightTween(Math.min(rawDt, 1));
 
       // Audio-reactive music table & custom GLSL shader uniforms
       const energy = this.isMusicPlaying
@@ -1064,10 +1100,10 @@ export class QueenStage {
         // Color de escena con tinte suave, sin arco iris chillón
         const hue = 0.82 + Math.sin(elapsed * 0.45) * 0.09;
         this.stageSpotLight.color.setHSL(hue, 0.42, 0.82);
-        this.stageSpotLight.intensity = 1.35 + energy.bass * 0.55;
-      } else if (this.activeMood === 'daylight') {
-        this.stageSpotLight.color.setHex(0xffe4f0);
-        this.stageSpotLight.intensity = 0.6;
+        this.stageSpotLight.intensity = this.baseSpotIntensity * (1 + energy.bass * 0.38);
+      } else {
+        this.stageSpotLight.color.copy(this.baseSpotColor);
+        this.stageSpotLight.intensity = this.baseSpotIntensity;
       }
 
       for (const spot of this.builtRoom.stageSpotMeshes) {
@@ -1126,11 +1162,7 @@ export class QueenStage {
       }
     }
 
-    if (this.composer && !this.isSoftwareGl) {
-      this.composer.render();
-    } else {
-      this.renderer.render(this.scene, this.camera);
-    }
+    this.renderFrame();
 
     if (this.isSoftwareGl) {
       this.afterDraw(this.tick);
@@ -1140,12 +1172,10 @@ export class QueenStage {
   };
 
   private applyPixelRatio(ratio: number) {
-    const w = Math.max(1, this.container.clientWidth);
-    const h = Math.max(1, this.container.clientHeight);
     if (this.renderer.getPixelRatio() === ratio) return;
     this.renderer.setPixelRatio(ratio);
     this.composer?.setPixelRatio(ratio);
-    this.composer?.setSize(w, h);
+    this.builtRoom.sparkleMat.uniforms.uPixelRatio.value = ratio;
   }
 
   public getPixelRatio(): number {
@@ -1173,7 +1203,9 @@ export class QueenStage {
     this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);
     this.renderer.domElement.removeEventListener('webglcontextrestored', this.handleContextRestored);
     this.controls.dispose();
+    this.composer?.passes.forEach(pass => pass.dispose());
     this.composer?.dispose();
+    this.keyLight.shadow.dispose();
     this.avatar.dispose();
     this.companionDog.dispose();
     this.builtRoom.dispose();

@@ -1,3 +1,5 @@
+import { addMirrorFrame, mirrorPane } from './decor';
+import { curtainGeometry, gownGeometry } from './couture';
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import type { RoomObjectId } from '../types/queenhouse';
@@ -12,6 +14,11 @@ import {
   createBrushedMetalRoughnessTexture,
   createCDCoverTexture,
   createMarbleFloorTexture,
+  createSuiteWall,
+  createPaneling,
+  createRugTexture,
+  createShelfLining,
+  createRadialGlowTexture,
   createMarqueeTexture,
   createPlasterBumpTexture,
   createPhotoFrameTexture,
@@ -38,6 +45,7 @@ export interface BuiltRoom {
   glitterMaterials: THREE.MeshStandardMaterial[];
   hoverHalo: THREE.Mesh;
   wings: BuiltMansionWings;
+  setMirrorSize: (size: number) => void;
   dispose: () => void;
 }
 
@@ -58,11 +66,11 @@ function addContactShadow(
   y = 0.015
 ) {
   const disc = new THREE.Mesh(
-    new THREE.CircleGeometry(radius, 20),
+    new THREE.CircleGeometry(radius * 1.6, 40),
     new THREE.MeshBasicMaterial({
       map: shadowTexture,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.82,
       depthWrite: false,
     })
   );
@@ -75,7 +83,8 @@ export function buildMichelleRoom(
   anisotropy: number,
   shadowTexture: THREE.Texture,
   useRealReflector = true,
-  pixelRatio = 1
+  pixelRatio = 1,
+  mirrorSize = 512
 ): BuiltRoom {
   const roomGroup = new THREE.Group();
   const interactables: THREE.Object3D[] = [];
@@ -115,9 +124,9 @@ export function buildMichelleRoom(
   });
   const brushedTex = registerTex(createBrushedMetalRoughnessTexture(anisotropy));
   const goldMat = new THREE.MeshStandardMaterial({
-    color: PALETTE.gold,
-    roughness: 0.62,
-    metalness: 0.92,
+    color: 0xf2bc74,
+    roughness: 0.48,
+    metalness: 0.76,
     roughnessMap: brushedTex,
   });
   const pinkChromeMat = new THREE.MeshPhysicalMaterial({
@@ -191,15 +200,18 @@ export function buildMichelleRoom(
   roomGroup.add(stageGround);
 
   const rug = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.05, 2.1, 0.03, 40),
-    velvetPinkMat
+    new THREE.CylinderGeometry(2.05, 2.1, 0.03, 100),
+    new THREE.MeshPhysicalMaterial({
+      map: registerTex(createRugTexture(anisotropy)), roughness: 0.85,
+      sheen: 0.55, sheenColor: new THREE.Color(0xf8abc2),
+    })
   );
   rug.position.set(0, 0.018, 0.05);
   rug.receiveShadow = true;
   roomGroup.add(rug);
 
   const runwayPlatform = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.75, 0.82, 0.06, 32),
+    new THREE.CylinderGeometry(0.75, 0.82, 0.06, 96),
     new THREE.MeshPhysicalMaterial({
       color: PALETTE.marble,
       roughness: 0.2,
@@ -212,15 +224,29 @@ export function buildMichelleRoom(
   roomGroup.add(runwayPlatform);
 
   const runwayRim = new THREE.Mesh(
-    new THREE.TorusGeometry(0.76, 0.02, 8, 36),
+    new THREE.TorusGeometry(0.76, 0.02, 10, 112),
     goldMat
   );
   runwayRim.rotation.x = Math.PI / 2;
   runwayRim.position.set(0, 0.075, -0.4);
   roomGroup.add(runwayRim);
 
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.805, 0.009, 8, 112),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc284).multiplyScalar(1.7) }));
+  halo.rotation.x = Math.PI / 2;
+  halo.position.set(0, 0.042, -0.4);
+  roomGroup.add(halo);
+  const baseShadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6),
+    new THREE.MeshBasicMaterial({ map: shadowTexture, transparent: true, opacity: 0.72, depthWrite: false }));
+  baseShadow.rotation.x = -Math.PI / 2;
+  baseShadow.position.set(0, 0.035, -0.4);
+  roomGroup.add(baseShadow);
+
   // 2. Back & Left Architectural Walls (Dollhouse open cutaway)
-  const backWall = new THREE.Mesh(new THREE.BoxGeometry(10.4, 4.4, 0.24), wallMat);
+  const wallpaper = wallMat.clone();
+  wallpaper.color.setHex(0xffffff);
+  wallpaper.map = registerTex(createSuiteWall(anisotropy));
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(10.4, 4.4, 0.24), wallpaper);
   backWall.position.set(0, 2.2, -4.3);
   backWall.receiveShadow = true;
   roomGroup.add(backWall);
@@ -230,11 +256,15 @@ export function buildMichelleRoom(
   leftWall.receiveShadow = true;
   roomGroup.add(leftWall);
 
-  const backWainscot = new THREE.Mesh(new THREE.BoxGeometry(10.2, 1.15, 0.06), wainscotMat);
+  const carvedPanel = new THREE.MeshStandardMaterial({
+    map: registerTex(createPaneling(anisotropy)), roughness: 0.47,
+  });
+  const backWainscot = new THREE.Mesh(new THREE.BoxGeometry(10.2, 1.15, 0.06), carvedPanel);
+  backWainscot.receiveShadow = true;
   backWainscot.position.set(0, 0.575, -4.16);
   roomGroup.add(backWainscot);
 
-  const leftWainscot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.15, 7.2), wainscotMat);
+  const leftWainscot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.15, 7.2), carvedPanel);
   leftWainscot.position.set(-4.96, 0.575, -0.7);
   roomGroup.add(leftWainscot);
 
@@ -349,10 +379,10 @@ export function buildMichelleRoom(
 
   for (const side of [-1, 1]) {
     const curtain = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.14, 0.2, 2.5, 12),
+      curtainGeometry(0.68, 2.8),
       satinPinkMat
     );
-    curtain.position.set(side * 1.02, -0.05, 0.14);
+    curtain.position.set(side * 1.02, -0.05, 0.19);
     windowGroup.add(curtain);
   }
   roomGroup.add(windowGroup);
@@ -625,7 +655,9 @@ export function buildMichelleRoom(
   wardrobeGroup.rotation.y = Math.PI / 5;
   addContactShadow(wardrobeGroup, shadowTexture, 1.15);
 
-  const closetBack = new THREE.Mesh(new THREE.BoxGeometry(1.75, 2.75, 0.16), wainscotMat);
+  const closetBack = new THREE.Mesh(new THREE.BoxGeometry(1.75, 2.75, 0.16),
+    new THREE.MeshStandardMaterial({ color: 0x4d1f39, roughness: 0.8 }));
+  closetBack.receiveShadow = true;
   closetBack.position.set(0, 1.375, -0.35);
   closetBack.castShadow = true;
   wardrobeGroup.add(closetBack);
@@ -657,14 +689,18 @@ export function buildMichelleRoom(
     hangerBar.position.set(xPos, 2.21, -0.05);
     wardrobeGroup.add(hangerBar);
 
-    const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.075, 0.34, 12), gownMat);
+    const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.051, 0.34, 24), gownMat);
+    const sash = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.052, 0.032, 24), goldMat);
+    sash.position.set(xPos, 1.855, -0.05);
+    wardrobeGroup.add(sash);
     bodice.position.set(xPos, 2.02, -0.05);
     bodice.scale.set(1, 1, 0.58);
     wardrobeGroup.add(bodice);
 
-    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.18, 0.92, 16), gownMat);
-    skirt.position.set(xPos, 1.39, -0.05);
-    skirt.scale.set(1, 1, 0.65);
+    const skirt = new THREE.Mesh(gownGeometry(false), gownMat);
+    skirt.position.set(xPos, 0.87, -0.05);
+    skirt.scale.set(0.29, 1, 0.22);
+    skirt.castShadow = true;
     wardrobeGroup.add(skirt);
   });
 
@@ -816,25 +852,25 @@ export function buildMichelleRoom(
   // [F] 360 Runway Mirror Arch ('mirror') behind pedestal (Real Reflector on GPU!)
   const mirrorGroup = new THREE.Group();
   mirrorGroup.position.set(0, 0, -1.45);
+  mirrorGroup.rotation.y = 0.145;
   const archBase = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.14, 0.24), goldMat);
   archBase.position.y = 0.07;
   mirrorGroup.add(archBase);
-  const archFrame = new THREE.Mesh(new THREE.BoxGeometry(1.36, 2.35, 0.1), goldMat);
-  archFrame.position.y = 1.25;
-  mirrorGroup.add(archFrame);
+  addMirrorFrame(mirrorGroup, goldMat, registerTex(createRadialGlowTexture()));
 
   let archGlass: THREE.Mesh;
   if (useRealReflector) {
-    const reflector = new Reflector(new THREE.PlaneGeometry(1.2, 2.18), {
+    const reflector = new Reflector(mirrorPane(), {
       clipBias: 0.003,
-      textureWidth: 512,
-      textureHeight: 512,
+      textureWidth: mirrorSize,
+      textureHeight: mirrorSize,
+      multisample: 0,
       color: 0xc9b8c0,
     });
     archGlass = reflector;
   } else {
     archGlass = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.2, 2.18),
+      mirrorPane(),
       new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
         map: studioMirrorTex,
@@ -844,7 +880,7 @@ export function buildMichelleRoom(
       })
     );
   }
-  archGlass.position.set(0, 1.25, 0.056);
+  archGlass.position.z = 0.05;
   mirrorGroup.add(archGlass);
 
   tagInteractable(mirrorGroup, 'mirror', interactables);
@@ -860,12 +896,14 @@ export function buildMichelleRoom(
   const displayBackPanel = new THREE.Mesh(
     new THREE.BoxGeometry(1.52, 2.28, 0.06),
     new THREE.MeshPhysicalMaterial({
-      color: 0x4a2c3c,
+      map: registerTex(createShelfLining(anisotropy)),
+      emissive: new THREE.Color(0x331523),
       roughness: 0.5,
       metalness: 0.15,
       clearcoat: 0.4,
     })
   );
+  displayBackPanel.material.emissiveMap = displayBackPanel.material.map;
   displayBackPanel.position.set(0, 1.18, -0.18);
   boutiqueDisplayGroup.add(displayBackPanel);
 
@@ -895,6 +933,10 @@ export function buildMichelleRoom(
     );
     shelf.position.set(0, sy, -0.02);
     boutiqueDisplayGroup.add(shelf);
+    const railLight = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.012, 0.016),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffdb9f).multiplyScalar(1.4) }));
+    railLight.position.set(0, sy - 0.02, 0.15);
+    boutiqueDisplayGroup.add(railLight);
 
     for (let w = 0; w < 4; w++) {
       const wx = -0.46 + w * 0.31;
@@ -923,8 +965,9 @@ export function buildMichelleRoom(
       wigCap.rotation.x = -0.2;
       boutiqueDisplayGroup.add(wigCap);
 
-      const wigFall = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.082, 0.18, 12), wigMat);
-      wigFall.position.set(wx, sy + 0.15, -0.02);
+      const wigFall = new THREE.Mesh(new THREE.SphereGeometry(0.073, 16, 12), wigMat);
+      wigFall.scale.set(1.03, 1.45 + w * 0.17, 0.7);
+      wigFall.position.set(wx, sy + 0.16, -0.037);
       boutiqueDisplayGroup.add(wigFall);
     }
   });
@@ -1215,10 +1258,12 @@ export function buildMichelleRoom(
   roomGroup.add(wings.wingsGroup);
 
   const dispose = () => {
+    if (archGlass instanceof Reflector) archGlass.getRenderTarget().dispose();
     wings.dispose();
     disposableTextures.forEach((t) => t.dispose());
     roomGroup.traverse((obj) => {
       if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
+        if (obj instanceof THREE.InstancedMesh) obj.dispose();
         obj.geometry.dispose();
         if (Array.isArray(obj.material)) {
           obj.material.forEach((m) => m.dispose());
@@ -1245,6 +1290,9 @@ export function buildMichelleRoom(
     glitterMaterials,
     hoverHalo,
     wings,
+    setMirrorSize: size => {
+      if (archGlass instanceof Reflector) archGlass.getRenderTarget().setSize(size, size);
+    },
     dispose,
   };
 }

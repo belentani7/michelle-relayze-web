@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { Quality } from '../engine/graphics';
 import React, { useState } from 'react';
 import { Cat, Music, Play, RotateCcw, Sliders, Sparkles } from 'lucide-react';
 import { synthEngine } from '../audio/synthEngine';
@@ -10,6 +11,8 @@ import { synthEngine } from '../audio/synthEngine';
 interface PauseModalProps {
   discoveredCount: number;
   totalCount: number;
+  quality: Quality;
+  onQuality: (quality: Quality) => void;
   onResume: () => void;
   onRestart: () => void;
   onReturnToBox: () => void;
@@ -18,6 +21,8 @@ interface PauseModalProps {
 export const PauseModal: React.FC<PauseModalProps> = ({
   discoveredCount,
   totalCount,
+  quality,
+  onQuality,
   onResume,
   onRestart,
   onReturnToBox,
@@ -28,14 +33,14 @@ export const PauseModal: React.FC<PauseModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center p-4 overflow-y-auto queen-scroll"
+      className="fixed inset-0 z-40 flex items-start justify-center p-4 overflow-y-auto queen-scroll"
       style={{ backgroundColor: 'rgba(18, 6, 13, 0.88)' }}
       role="dialog"
       aria-modal="true"
       aria-label="Menú de pausa"
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-[#d4af37]/60 p-6 sm:p-7 text-center shadow-2xl space-y-5"
+        className="my-auto w-full max-w-md rounded-2xl border border-[#d4af37]/60 p-6 sm:p-7 text-center shadow-2xl space-y-5"
         style={{ backgroundColor: '#220b19' }}
       >
         <div>
@@ -53,6 +58,23 @@ export const PauseModal: React.FC<PauseModalProps> = ({
             historias interactivas en la habitación.
           </p>
         </div>
+
+        <fieldset className="text-left">
+          <legend className="text-sm font-bold text-[#f7e7ce]">Calidad gráfica</legend>
+          <div className="mt-2 flex gap-2">
+            {(['auto', 'max'] as const).map(mode => (
+              <button type="button" key={mode} aria-pressed={quality === mode}
+                onClick={() => onQuality(mode)}
+                className="min-h-11 flex-1 cursor-pointer rounded-xl border border-[#f5ce92]/60 text-sm font-semibold text-[#fff5eb] aria-pressed:bg-[#f5ce92] aria-pressed:text-[#220b19]">
+                {mode === 'max' ? 'Máxima' : 'Automática'}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-[#f6c3db]">
+            {quality === 'max' ? 'Mayor definición en la escena y las fotos. Consume más batería.'
+              : 'Ajusta la resolución para mantener la fluidez.'}
+          </p>
+        </fieldset>
 
         {/* Sound Effect Volume Mixer Panel */}
         <div className="rounded-xl border border-[#d4af37]/40 bg-[#180711] p-4 text-left space-y-3.5">
