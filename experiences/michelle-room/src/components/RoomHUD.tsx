@@ -117,7 +117,7 @@ export const RoomHUD: React.FC<RoomHUDProps> = ({
         {/* Center Hover Prompt when pointing at 3D object */}
         {hoveredObj && (
           <div
-            className="hidden md:flex items-center gap-2 rounded-xl border border-[#e0218a]/70 px-4 py-2 text-xs text-[#fff9fc]"
+            className="hidden xl:flex items-center gap-2 rounded-xl border border-[#e0218a]/70 px-4 py-2 text-xs text-[#fff9fc]"
             style={{ backgroundColor: 'rgba(26, 11, 20, 0.92)' }}
           >
             <Sparkles className="w-3.5 h-3.5 text-[#f7e7ce]" aria-hidden="true" />
@@ -147,7 +147,7 @@ export const RoomHUD: React.FC<RoomHUDProps> = ({
             }
           >
             <Compass className="w-4 h-4" aria-hidden="true" />
-            <span className="hidden md:inline">
+            <span className="hidden lg:inline">
               {isCinematicTour ? 'Parar Tour' : 'Tour 3D'}
             </span>
           </button>
@@ -218,7 +218,7 @@ export const RoomHUD: React.FC<RoomHUDProps> = ({
             style={{ backgroundColor: 'rgba(26, 11, 20, 0.88)' }}
           >
             <BookOpen className="w-4 h-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Archivo 2D</span>
+            <span className="hidden lg:inline">Archivo 2D</span>
           </button>
 
           <button
@@ -255,7 +255,7 @@ export const RoomHUD: React.FC<RoomHUDProps> = ({
               style={isTheaterMode ? undefined : { backgroundColor: 'rgba(26, 11, 20, 0.88)' }}
             >
               <Clapperboard className="w-4 h-4" aria-hidden="true" />
-              <span className="hidden md:inline">{isTheaterMode ? 'Salir cine' : 'Modo cine'}</span>
+              <span className="hidden lg:inline">{isTheaterMode ? 'Salir cine' : 'Modo cine'}</span>
             </button>
           )}
         </div>
@@ -289,7 +289,7 @@ export const RoomHUD: React.FC<RoomHUDProps> = ({
           >
             {/* Row 1: Primary Experience Tabs + Golden Elevator Wings */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 max-[760px]:overflow-x-auto max-[760px]:flex-nowrap min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 max-lg:overflow-x-auto max-lg:flex-nowrap min-w-0">
                 <button
                   type="button"
                   onClick={onOpenDressUp}

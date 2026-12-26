@@ -62,7 +62,19 @@ export function createMarbleFloorTexture(anisotropy: number): THREE.CanvasTextur
     ctx.stroke();
   }
 
-  return finalizeColorTexture(canvas, anisotropy, 3, 3);
+  const [slab, surface] = makeCanvas(1536, 1024);
+  surface.fillStyle = surface.createPattern(canvas, 'repeat')!;
+  surface.fillRect(0, 0, 1536, 1024);
+  // One UV island spans the whole 10.4 × 7.4 m floor. Occlusion at the walls
+  // and under the furniture stays fixed when the camera or the lights move.
+  for (const [x, z, width, depth] of [
+    [-5, -0.7, 1.1, 8], [0, -4.25, 10, 1.4], [-4.05, -2, 1.57, 1.2],
+    [-2.55, -3.1, 0.81, 0.59], [-0.2, -3.15, 2.35, 1.9], [0, 0, 2.8, 2.8],
+    [1.62, -1.42, 1.3, 0.72], [3.6, -1.75, 1.4, 1.14], [3.7, -0.35, 1.36, 0.8],
+  ]) {
+    pool(surface, (x + 5.2) * 148, (z + 4.4) * 138, width * 148, depth * 138, '#22071fbb');
+  }
+  return finalizeColorTexture(slab, anisotropy);
 }
 
 export function createQuiltedVelvetTexture(
@@ -165,58 +177,62 @@ export function createCDCoverTexture(
   return finalizeColorTexture(canvas, anisotropy);
 }
 
-export function createSkylineTexture(anisotropy: number): THREE.CanvasTexture {
-  const [canvas, ctx] = makeCanvas(512, 512);
-  const sky = ctx.createLinearGradient(0, 0, 0, 512);
-  sky.addColorStop(0, '#120718');
-  sky.addColorStop(0.55, '#3b1236');
-  sky.addColorStop(1, '#c93a84');
+export function createSkylineTexture(anisotropy: number, panorama = false): THREE.CanvasTexture {
+  const width = panorama ? 1536 : 768;
+  const [canvas, ctx] = makeCanvas(width, 1024);
+  const sky = ctx.createLinearGradient(0, 0, 0, 1024);
+  sky.addColorStop(0, '#100e26');
+  sky.addColorStop(0.35, '#45214e');
+  sky.addColorStop(0.54, '#ad4b75');
+  sky.addColorStop(0.69, '#fdae88');
+  sky.addColorStop(1, '#281334');
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, width, 1024);
 
-  // Organic scattered stars
-  for (let i = 0; i < 95; i++) {
-    const hashX = Math.abs(Math.sin(i * 12.9898 + 4.1414) * 43758.5453) % 1;
-    const hashY = Math.abs(Math.sin(i * 78.233 + 1.732) * 24634.6345) % 1;
-    const sx = Math.floor(hashX * 504) + 4;
-    const sy = Math.floor(hashY * 265) + 8;
-    const size = i % 7 === 0 ? 3.5 : i % 3 === 0 ? 2.5 : 1.5;
-    ctx.fillStyle = i % 4 === 0 ? '#f7e7ce' : 'rgba(255, 255, 255, 0.85)';
-    ctx.fillRect(sx, sy, size, size);
+  let seed = 1207;
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < width / 4; i++) {
+    const size = 0.6 + random() ** 3 * 2.4;
+    ctx.fillStyle = i % 4 === 0 ? '#fffade' : '#f7d8f595';
+    ctx.fillRect(random() * width, random() * 480, size, size);
   }
 
-  // Moon
-  ctx.fillStyle = '#fff4d2';
-  ctx.beginPath();
-  ctx.arc(390, 110, 32, 0, Math.PI * 2);
-  ctx.fill();
+  // The moon is framed by the suite window. Keep the wide exterior sky clear
+  // so both views can be in the same shot during the runway tour.
+  if (!panorama) {
+    const x = width * 0.7;
+    pool(ctx, x, 248, 275, 275, '#feb8b73d');
+    pool(ctx, x, 248, 110, 110, '#ffe2b881');
+    ctx.fillStyle = '#fff4d2';
+    ctx.beginPath();
+    ctx.arc(x, 248, 42, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
-  // Barcelona skyline silhouettes (including W Hotel sail & Torre Glories inspired forms)
-  ctx.fillStyle = '#180916';
-  const buildings = [
-    [0, 340, 64, 172],
-    [60, 300, 52, 212],
-    [110, 355, 68, 157],
-    [182, 260, 44, 252],
-    [232, 330, 80, 182],
-    [320, 290, 62, 222],
-    [388, 345, 58, 167],
-    [445, 315, 67, 197],
-  ];
-  for (const [bx, by, bw, bh] of buildings) {
-    ctx.fillRect(bx, by, bw, bh);
-    // Warm window lights
-    ctx.fillStyle = 'rgba(247, 231, 206, 0.45)';
-    for (let wy = by + 16; wy < 490; wy += 22) {
-      for (let wx = bx + 10; wx < bx + bw - 12; wx += 14) {
-        if ((wx + wy) % 3 !== 0) {
-          ctx.fillRect(wx, wy, 5, 8);
+  // Successive layers of rooftops recede into the warm haze.
+  for (const [layer, tone] of ['#813864', '#58264c', '#321834', '#1d112a'].entries()) {
+    let left = 0;
+    while (left < width) {
+      const w = Math.round(14 + layer * 9 + random() * (34 + 15 * layer));
+      const top = Math.floor(570 + layer * 63 - random() * (100 + 47 * layer));
+      ctx.fillStyle = tone;
+      ctx.fillRect(left, top, w + 1, 1024 - top);
+      ctx.fillRect(left + w * 0.16, top - 8, w * 0.68, 9);
+      if (random() < 0.3) ctx.fillRect(left + 9, top - 32, 2, 32);
+      const step = 7 + layer * 3;
+      for (let y = top + 8; y < 1020; y += step * 1.22) {
+        for (let u = left + 6; u < left + w - 6; u += step) {
+          if (random() < 0.56) continue;
+          ctx.fillStyle = random() < 0.16 ? '#efb5cd83' : '#ffda99be';
+          ctx.fillRect(u, y, step * 0.48, step * 0.34);
         }
       }
+      left += w;
     }
-    ctx.fillStyle = '#180916';
   }
-
   return finalizeColorTexture(canvas, anisotropy);
 }
 
@@ -396,8 +412,8 @@ export function createPlasterBumpTexture(anisotropy: number): THREE.CanvasTextur
 export function createContactShadowTexture(): THREE.CanvasTexture {
   const [canvas, ctx] = makeCanvas(128, 128);
   const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
-  grad.addColorStop(0, 'rgba(26, 11, 20, 0.52)');
-  grad.addColorStop(0.55, 'rgba(26, 11, 20, 0.2)');
+  grad.addColorStop(0, 'rgba(26, 11, 20, 0.8)');
+  grad.addColorStop(0.48, 'rgba(26, 11, 20, 0.44)');
   grad.addColorStop(1, 'rgba(26, 11, 20, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 128, 128);
@@ -621,11 +637,11 @@ export function createHairStrandTexture(anisotropy: number): THREE.CanvasTexture
 export function createStudioMirrorFallbackTexture(anisotropy: number): THREE.CanvasTexture {
   const [canvas, ctx] = makeCanvas(512, 768);
   const grad = ctx.createLinearGradient(0, 0, 512, 768);
-  grad.addColorStop(0, '#f8e6f1');
-  grad.addColorStop(0.32, '#fff8fc');
-  grad.addColorStop(0.58, '#e8cadc');
-  grad.addColorStop(0.85, '#fdf2f8');
-  grad.addColorStop(1, '#d8b4ca');
+  grad.addColorStop(0, '#422139');
+  grad.addColorStop(0.32, '#bd8da1');
+  grad.addColorStop(0.58, '#6d425e');
+  grad.addColorStop(0.85, '#381a33');
+  grad.addColorStop(1, '#8e445b');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 768);
 
@@ -647,4 +663,114 @@ export function createStudioMirrorFallbackTexture(anisotropy: number): THREE.Can
   ctx.strokeRect(14, 14, 484, 740);
 
   return finalizeColorTexture(canvas, anisotropy);
+}
+
+// Static pools of light, baked once into the suite finishes for both render paths.
+function pool(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(w, h);
+  const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  grad.addColorStop(0, color);
+  grad.addColorStop(1, 'transparent');
+  ctx.fillStyle = grad;
+  ctx.fillRect(-1, -1, 2, 2);
+  ctx.restore();
+}
+
+export function createSuiteWall(anisotropy: number) {
+  const [canvas, ctx] = makeCanvas(1536, 640);
+  const wash = ctx.createLinearGradient(0, 0, 0, 640);
+  wash.addColorStop(0, '#4b1f37');
+  wash.addColorStop(0.08, '#a35b78');
+  wash.addColorStop(0.4, '#842f58');
+  wash.addColorStop(0.8, '#47132c');
+  ctx.fillStyle = wash;
+  ctx.fillRect(0, 0, 1536, 640);
+  for (let x = 0; x < 1536; x += 64) {
+    ctx.strokeStyle = '#ffdcc931';
+    ctx.lineWidth = 1.4;
+    for (let y = -48; y < 512; y += 96) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 32, y + 48);
+      ctx.lineTo(x + 64, y);
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 32, y - 48);
+      ctx.lineTo(x + 64, y);
+      ctx.stroke();
+      ctx.fillStyle = '#ffdeb84a';
+      ctx.fillRect(x - 2, y - 2, 4, 4);
+    }
+  }
+  for (const x of [219, 908]) {
+    pool(ctx, x, 232, 184, 255, '#ffb17aba');
+    pool(ctx, x, 258, 65, 98, '#fff3cabf');
+  }
+  pool(ctx, 738, 128, 370, 130, '#f979b495');
+  pool(ctx, 1240, 285, 254, 255, '#ba93ff70');
+  return finalizeColorTexture(canvas, anisotropy);
+}
+
+export function createRugTexture(anisotropy: number) {
+  const [canvas, ctx] = makeCanvas(1024, 1024);
+  ctx.fillStyle = '#a8486f';
+  ctx.fillRect(0, 0, 1024, 1024);
+  pool(ctx, 512, 512, 530, 530, '#f98db1');
+  pool(ctx, 512, 400, 313, 315, '#2b031ecf');
+  pool(ctx, 512, 219, 268, 95, '#290619b0');
+  pool(ctx, 886, 204, 266, 175, '#31041cb5');
+  for (const r of [456, 470, 497]) {
+    ctx.beginPath();
+    ctx.strokeStyle = '#ffdc9eb5';
+    ctx.arc(512, 512, r, 0, Math.PI * 2);
+    ctx.lineWidth = r === 470 ? 5 : 2;
+    ctx.stroke();
+  }
+  ctx.translate(512, 512);
+  ctx.fillStyle = '#ffe1b3';
+  for (let i = 0; i < 96; i++) {
+    ctx.rotate(Math.PI / 48);
+    ctx.beginPath();
+    ctx.moveTo(0, 475);
+    ctx.lineTo(4, 484);
+    ctx.lineTo(0, 493);
+    ctx.lineTo(-4, 484);
+    ctx.fill();
+  }
+  return finalizeColorTexture(canvas, anisotropy);
+}
+
+export function createShelfLining(anisotropy: number) {
+  const [canvas, ctx] = makeCanvas(512, 768);
+  ctx.fillStyle = '#290d22';
+  ctx.fillRect(0, 0, 512, 768);
+  for (let x = 0; x < 512; x += 13) {
+    ctx.fillStyle = '#f2b68c24';
+    ctx.fillRect(x, 0, 3, 768);
+  }
+  for (const y of [0, 158, 352]) {
+    pool(ctx, 256, y, 415, 198, '#ff8b668a');
+    pool(ctx, 256, y, 384, 74, '#ffe4a8d1');
+    ctx.fillStyle = '#ffe9bb';
+    ctx.fillRect(8, y, 496, 6);
+  }
+  return finalizeColorTexture(canvas, anisotropy);
+}
+
+export function createPaneling(anisotropy: number) {
+  const [canvas, ctx] = makeCanvas(384, 320);
+  const grad = ctx.createLinearGradient(0, 0, 0, 320);
+  grad.addColorStop(0, '#7a4659');
+  grad.addColorStop(0.15, '#d5949f');
+  grad.addColorStop(0.73, '#a66b7f');
+  grad.addColorStop(1, '#472033');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 384, 320);
+  for (const [margin, tone] of [[22, '#744457'], [25, '#eab592'], [30, '#6d3648'], [39, '#ddaa95']] as const) {
+    ctx.strokeStyle = tone;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(margin, margin, 384 - 2*margin, 320 - 2*margin);
+  }
+  return finalizeColorTexture(canvas, anisotropy, 8, 1);
 }

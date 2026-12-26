@@ -27,8 +27,8 @@ export const CAMERA_PRESETS: Record<
   CameraPresetId,
   { position: [number, number, number]; target: [number, number, number] }
 > = {
-  'box-intro': { position: [0.0, 2.15, 7.6], target: [0.0, 1.65, -0.2] },
-  overview: { position: [1.9, 2.15, 5.7], target: [0.0, 1.25, -0.85] },
+  'box-intro': { position: [0.58, 1.55, 3.52], target: [0.0, 1.012, -0.4] },
+  overview: { position: [0.98, 1.98, 5.57], target: [0.0, 0.91, -0.65] },
   'music-table': { position: [-1.45, 1.72, 1.52], target: [-3.32, 0.96, 0.56] },
   wardrobe: { position: [-1.1, 2.4, 2.1], target: [-3.9, 1.7, -2.0] },
   vanity: { position: [1.5, 2.1, 2.2], target: [3.6, 1.4, -1.6] },
@@ -38,12 +38,12 @@ export const CAMERA_PRESETS: Record<
   'tv-lounge': { position: [0.6, 2.0, 4.1], target: [2.75, 1.15, 2.15] },
   'bed-corner': { position: [1.4, 2.6, 2.7], target: [-0.2, 1.45, -3.1] },
   'desk-miau': { position: [1.4, 2.2, 2.7], target: [3.7, 1.25, -0.3] },
-  'grand-foyer': { position: [9.4, 2.05, 7.2], target: [7.6, 1.25, 0.4] },
+  'grand-foyer': { position: [8.22, 1.52, 3.3], target: [7.86, 0.94, -2.46] },
   'rooftop-pool': { position: [11.2, 5.6, 6.2], target: [7.9, 3.2, -0.8] },
   runway: { position: [0.9, 1.95, 11.5], target: [0.0, 1.55, 3.0] },
   coronation: { position: [0.0, 1.72, 1.52], target: [0.0, 1.25, -0.4] },
   'dog-corner': { position: [-0.35, 1.15, 1.82], target: [-1.05, 0.34, 0.35] },
-  'studio-booth': { position: [2.9, 2.75, 9.2], target: [6.9, 1.1, 5.4] },
+  'studio-booth': { position: [5.85, 2.24, 10.02], target: [6.8, 0.81, 5.28] },
 };
 
 export const DISCOGRAPHY: TrackEntry[] = [

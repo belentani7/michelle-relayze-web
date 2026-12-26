@@ -90,7 +90,7 @@ export function applyPinkGlitterShader<T extends THREE.MeshStandardMaterial>(
           vec3 flakeNormal = normalize(vec3(rnd.x - 0.5, rnd.y - 0.5, (rnd.z - 0.5) * 0.7 + 0.65));
           vec3 viewDirG = normalize(vViewPosition);
           float distCell = length(gFract - (rnd - 0.5) * 0.42);
-          float inFlake = smoothstep(0.38, 0.12, distCell);
+          float inFlake = 1.0 - smoothstep(0.12, 0.38, distCell);
 
           float twinkle = 0.55 + 0.45 * sin(uGlitterTime * (2.2 + rnd.x * 3.1) + rnd.y * 6.2831);
           float specGlint = pow(max(dot(flakeNormal, viewDirG), 0.0), 26.0);
@@ -227,7 +227,7 @@ export const OpticalLiquidChromaticShader = {
       vec3 col = vec3(r, g, b);
 
       // Viñeta suave de galería: sólo hunde las esquinas, sin tocar el centro.
-      float vig = smoothstep(1.0, 0.34, length(dir));
+      float vig = 1.0 - smoothstep(0.34, 0.72, length(dir));
       col *= mix(0.94, 1.0, vig);
 
       gl_FragColor = vec4(col, 1.0);
@@ -349,10 +349,17 @@ export function createPinkPoolWaterMaterial(): THREE.ShaderMaterial {
 
         vec3 base = mix(uDeepColor, uShallowColor, 0.45 + vWaveHeight * 12.0 + edgeGlow * 0.35);
         vec3 viewDir = normalize(cameraPosition - vWorldPos);
-        float fresnel = pow(1.0 - max(viewDir.y, 0.0), 2.5);
-
-        vec3 col = base * 0.62 + uHighlightColor * (shimmer * 0.16 + fresnel * 0.22 + edgeGlow * 0.1);
+        vec3 N = normalize(cross(dFdx(vWorldPos), dFdy(vWorldPos)));
+        N = normalize(N + vec3(caustic1, 0.0, caustic2) * 0.085);
+        float fresnel = pow(1.0 - clamp(dot(viewDir, N), 0.0, 1.0), 3.0);
+        vec3 reflected = reflect(-viewDir, N);
+        vec3 sky = mix(vec3(0.55,0.12,0.24), vec3(0.09,0.055,0.21), smoothstep(0.0, 0.68, reflected.y));
+        float highlight = pow(max(dot(reflected, normalize(vec3(-0.49,0.32,-1.0))), 0.0), 150.0);
+        vec3 col = mix(base * 0.62, sky, fresnel);
+        col += uHighlightColor * (shimmer * 0.14 + highlight * 1.3 + edgeGlow * 0.17);
         gl_FragColor = vec4(col, 0.86);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `,
     transparent: true,
@@ -396,7 +403,7 @@ export function createVolumetricBeamMaterial(colorHex: number): THREE.ShaderMate
         vec3 V = normalize(vViewPos);
         vec3 N = normalize(vNormalView);
         float rimFade = pow(abs(dot(N, V)), 1.6);
-        float verticalFade = smoothstep(0.0, 0.72, vUv.y) * smoothstep(1.0, 0.85, vUv.y);
+        float verticalFade = smoothstep(0.0, 0.72, vUv.y) * (1.0 - smoothstep(0.85, 1.0, vUv.y));
         float pulse = 0.88 + 0.12 * sin(uTime * 3.0 + vUv.y * 6.0);
         float alpha = rimFade * verticalFade * uIntensity * pulse;
         gl_FragColor = vec4(uColor, clamp(alpha * 0.5, 0.0, 0.28));
@@ -461,7 +468,7 @@ export function createSparklePointsMaterial(): THREE.ShaderMaterial {
         // 4-point + diagonal 8-point pink glitter star sparkle
         float cross1 = max(0.0, 1.0 - abs(ruv.x) * 14.0) * max(0.0, 1.0 - abs(ruv.y) * 3.0)
                      + max(0.0, 1.0 - abs(ruv.y) * 14.0) * max(0.0, 1.0 - abs(ruv.x) * 3.0);
-        float core = smoothstep(0.22, 0.0, d);
+        float core = 1.0 - smoothstep(0.0, 0.22, d);
         float alpha = clamp((core * 0.55 + cross1 * 0.32) * vTwinkle * 0.5, 0.0, 1.0);
         gl_FragColor = vec4(vColor, alpha);
       }
