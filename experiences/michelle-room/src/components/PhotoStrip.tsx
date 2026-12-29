@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 type PoseId = 'overview' | 'mirror' | 'studio-booth';
 type Props = {
+  highResolution: boolean;
   pose: (id: PoseId) => void;
   capture: () => string | undefined;
   close: () => void;
@@ -89,7 +90,7 @@ function findCrownSpot(img: HTMLImageElement): Hit | null {
   }
 }
 
-export function PhotoStrip({ pose, capture, close, trackId }: Props) {
+export function PhotoStrip({ pose, capture, close, trackId, highResolution }: Props) {
   const [shots, setShots] = useState<string[]>(() => loadShots());
   const [finish, setFinish] = useState(0);
   const [message, setMessage] = useState('Elige el encuadre y pulsa Capturar.');
@@ -176,17 +177,21 @@ export function PhotoStrip({ pose, capture, close, trackId }: Props) {
   const buildSheet = useCallback(async (): Promise<HTMLCanvasElement> => {
     const sheet = document.createElement('canvas');
     const n = shots.length;
-    sheet.width = 1080;
-    sheet.height = 200 + 1010 * n;
+    const density = highResolution ? 2 : 1;
+    const height = 200 + 1010 * n;
+    sheet.width = 1080 * density;
+    sheet.height = height * density;
     const ctx = sheet.getContext('2d');
     if (!ctx) throw new Error('sin canvas');
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, sheet.width, sheet.height);
+    ctx.scale(density, density);
+    ctx.imageSmoothingQuality = 'high';
     ctx.fillStyle = ink;
     ctx.font = 'italic 64px Georgia';
     ctx.fillText('Michelle Relayze', 55, 90);
     ctx.font = '25px sans-serif';
-    ctx.fillText('THE QUEEN’S COLLECTION', 55, sheet.height - 29);
+    ctx.fillText('THE QUEEN’S COLLECTION', 55, height - 29);
     for (const [i, url] of shots.entries()) {
       const pic = new Image();
       pic.src = url;
@@ -205,7 +210,7 @@ export function PhotoStrip({ pose, capture, close, trackId }: Props) {
       if (spot) {
         const px = (1080 - w) / 2 + spot.x * w;
         const py = y + (980 - h) / 2 + spot.y * h;
-        const radius = Math.max(4, spot.r * Math.min(w, h));
+        const radius = Math.max(2, 0.06 * spot.r * Math.min(w, h));
         const pulse = 0.28 + 0.18 * Math.sin((i + 1) * 1.7);
         ctx.beginPath();
         ctx.arc(px, py, radius * 2.2, 0, Math.PI * 2);
@@ -218,7 +223,7 @@ export function PhotoStrip({ pose, capture, close, trackId }: Props) {
       }
     }
     return sheet;
-  }, [filter, ink, paper, shots]);
+  }, [filter, ink, paper, shots, highResolution]);
 
   async function save() {
     if (busy || shots.length === 0) return;

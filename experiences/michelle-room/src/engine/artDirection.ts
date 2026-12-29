@@ -5,20 +5,18 @@
  */
 
 export const PALETTE = {
-  roseDeep: 0x6e1f45,
-  roseDust: 0xa9557d,
-  rosePowder: 0xd0a6b8,
-  // Paredes en malva ahumado y molduras en marfil cálido: el rosa queda como acento.
-  plaster: 0x9c7a8f,
-  plasterLight: 0xdccbc3,
-  wainscot: 0x8f6d80,
+  roseDeep: 0x7a2350,
+  roseDust: 0xb85c86,
+  rosePowder: 0xd9a7be,
+  plaster: 0xb98fa6,
+  plasterLight: 0xd9bfce,
+  wainscot: 0x9c7489,
   plum: 0x1c0a16,
   plumSoft: 0x2a1022,
   gold: 0xb9924a,
   champagne: 0xd7bd8a,
-  marble: 0xefe8e1,
+  marble: 0xece0e6,
   marbleDark: 0x2a1420,
-  wine: 0x3a1226,
   chrome: 0xd8d2d4,
   smokedGlass: 0x3a1f2e,
   crystal: 0xf4eef6,

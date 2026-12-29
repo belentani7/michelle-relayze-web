@@ -25,9 +25,6 @@ const PANELS: PanelSpec[] = [
   { color: 0xfff1e0, intensity: 2.1, position: [1.5, 7.0, 4.0], scale: [12, 6], rotation: [-Math.PI / 3, 0, 0] },
   // Tira cenital estrecha: raya de brillo limpia en oro, mármol y cristal.
   { color: 0xffffff, intensity: 3.4, position: [2.0, 7.6, 0.4], scale: [14, 1.1], rotation: [-Math.PI / 2.1, 0, 0.12] },
-  // Hero streak diagonal (referencia: Lightformer estrecho de interactive-3d-product-showcase):
-  // una raya alargada a ~45° que recorre el borde superior de la falda y los metales.
-  { color: 0xffffff, intensity: 2.8, position: [-4.5, 5.2, 5.2], scale: [8, 0.9], rotation: [-Math.PI / 4, 0, 0] },
   // Relleno frío lateral: da forma a los cantos que miran al oeste.
   { color: 0xcbd6ea, intensity: 0.95, position: [-7.5, 3.2, 1.5], scale: [9, 5.5], lookAtOrigin: true },
   // Acento rosa couture en el este: tiñe cromados y sedas.

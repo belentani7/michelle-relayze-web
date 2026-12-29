@@ -1,5 +1,7 @@
 # Dirección visual — referencias técnicas aplicadas
 
+> Registro histórico de la rama recuperada `feature/michelle-room-import` (`c7d06495185718e5b8e9d8fd5c72492404d5ca16`). Los parámetros y capturas describen esa variante, no el render vigente. La implementación actual y sus requisitos se documentan en `graficos.md`; los diseños alternativos se conservan en el historial Git.
+
 Documento corto de las referencias estudiadas (código real, no solo descripciones)
 y lo que se implementó en este repositorio. Three.js puro, sin React Three Fiber.
 

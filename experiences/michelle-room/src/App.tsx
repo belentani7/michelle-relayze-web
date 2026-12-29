@@ -26,6 +26,7 @@ import {
   MANSION_WINGS,
   ROOM_OBJECTS,
 } from './content/manifest';
+import type { Quality } from './engine/graphics';
 import { QueenStage } from './engine/QueenStage';
 import {
   applyLookChange,
@@ -134,6 +135,7 @@ function loadRhythmBestScore(): number {
 
 export default function App() {
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
+  const [quality, setQuality] = useState<Quality>('auto');
   const stageRef = useRef<QueenStage | null>(null);
   const coronationTimerRef = useRef<number | null>(null);
 
@@ -172,6 +174,7 @@ export default function App() {
 
   const [isDockCollapsed, setIsDockCollapsed] = useState(false);
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
+  const [stageUnavailable, setStageUnavailable] = useState(false);
   const [isRunwayActive, setIsRunwayActive] = useState(false);
   const [photoOpen,setPhotoOpen]=useState(false);
   const [posterSnapshot, setPosterSnapshot] = useState<string | null>(null);
@@ -366,11 +369,20 @@ export default function App() {
     if (!mount) return;
 
     const startOpen = phase === 'playing';
-    const stage = new QueenStage(mount, lookHistory.current, startOpen, {
-      onHoverObject: (id) => setHoveredObjectId(id),
-      onSelectObject: (id) => selectObjectRef.current(id),
-      onTourInterrupted: () => setIsCinematicTour(false),
-    });
+    let stage: QueenStage;
+    try {
+      stage = new QueenStage(mount, lookHistory.current, startOpen, {
+        onHoverObject: (id) => setHoveredObjectId(id),
+        onSelectObject: (id) => selectObjectRef.current(id),
+        onTourInterrupted: () => setIsCinematicTour(false),
+      });
+    } catch (error) {
+      console.warn('MICHELLE’S ROOM: 3D stage unavailable', error);
+      mount.replaceChildren();
+      setStageUnavailable(true);
+      return;
+    }
+    setQuality(stage.getQuality());
     stage.setDogStyle(dogStyle);
     stageRef.current = stage;
 
@@ -381,6 +393,10 @@ export default function App() {
     // Mount once; look and dog updates flow via stageRef.current setters
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    stageRef.current?.setActiveWing(activeWing);
+  }, [activeWing]);
 
   // Sync paused state & audio
   useEffect(() => {
@@ -622,7 +638,7 @@ export default function App() {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
-      if (phase === 'title' && (e.key === 'Enter' || e.key === ' ')) {
+      if (phase === 'title' && tag !== 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
         enterRoom();
         return;
@@ -715,6 +731,10 @@ export default function App() {
 
   const discovery = calculateRoomDiscoveryProgress(discoveredIds);
 
+  if (stageUnavailable) {
+    return <ArchiveView stageUnavailable onClose={() => window.location.reload()} onJumpToObject={() => undefined} />;
+  }
+
   return (
     <main className="relative h-full w-full overflow-hidden bg-[#1a0b14]">
       {/* Dedicated Empty WebGL Mount Container */}
@@ -737,6 +757,7 @@ export default function App() {
         <>
           {photoOpen && (
             <PhotoStrip
+              highResolution={quality === 'max'}
               trackId={activeTrackId}
               pose={(id) => stageRef.current?.focusPreset(id)}
               capture={() => {
@@ -746,7 +767,7 @@ export default function App() {
               close={() => setPhotoOpen(false)}
             />
           )}
-          <div className="pointer-events-none fixed top-[4.65rem] left-4 sm:left-5 z-20">
+          <div className="pointer-events-none fixed top-[4.65rem] sm:top-24 left-4 sm:left-5 z-20">
             <MissionChip
               progress={missionResult.progress}
               soundOn={missionSound}
@@ -756,7 +777,7 @@ export default function App() {
             />
           </div>
           {!theaterMode && !isRunwayActive && (
-            <div className="pointer-events-none fixed top-[6.7rem] sm:top-[4.65rem] right-4 sm:right-5 z-20">
+            <div className="pointer-events-none fixed top-[8.6rem] sm:top-[4.65rem] right-4 sm:right-5 z-20">
               <AmbientControls
                 enabled={ambientOn}
                 volume={ambientVolume}
@@ -1079,6 +1100,11 @@ export default function App() {
       {/* Pause Modal */}
       {phase === 'paused' && (
         <PauseModal
+          quality={quality}
+          onQuality={mode => {
+            stageRef.current?.setQuality(mode);
+            setQuality(mode);
+          }}
           discoveredCount={discovery.discovered}
           totalCount={discovery.total}
           onResume={() => setPhase('playing')}
@@ -1105,6 +1131,7 @@ export default function App() {
             setIsRhythmGameOpen(false);
             setIsCinematicTour(false);
             stageRef.current?.setCdHighlighted(false);
+            setActiveWing('bedroom');
             stageRef.current?.closeCollectorBoxForTitle();
             setPhase('title');
           }}

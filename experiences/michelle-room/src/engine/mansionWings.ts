@@ -1,3 +1,4 @@
+import { curtainGeometry } from './couture';
 import * as THREE from 'three';
 import type { RoomObjectId } from '../types/queenhouse';
 import {
@@ -9,6 +10,8 @@ import {
   createCollectorPedimentTexture,
   createPhotocallTexture,
   createPoolTileTexture,
+  createQuiltedVelvetTexture,
+  createMarqueeTexture,
   createQueenDollsNeonTexture,
   createRunwayFloorTexture,
   createSkylineTexture,
@@ -75,21 +78,46 @@ export function buildMansionWings(
   const queenDollsTex = registerTex(createQueenDollsNeonTexture(anisotropy));
   const photocallTex = registerTex(createPhotocallTexture(anisotropy));
   const poolTileTex = registerTex(createPoolTileTexture(anisotropy));
-  const barcelonaSkyTex = registerTex(createSkylineTexture(anisotropy));
+  const barcelonaSkyTex = registerTex(createSkylineTexture(anisotropy, true));
+
+  const strip = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffdaae).multiplyScalar(1.55) });
+  const lamp = (group: THREE.Group, x: number, y: number, z: number, w: number, h: number) => {
+    const light = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.018), strip);
+    light.position.set(x, y, z);
+    group.add(light);
+    return light;
+  };
+  const quilt = new THREE.MeshStandardMaterial({
+    map: registerTex(createQuiltedVelvetTexture(anisotropy)), color: 0x983f67, roughness: 0.75,
+  });
 
   // ==================== 1. GRAND FOYER & SWEEPING STAIRCASE (EAST WING) ====================
   const foyerFloor = new THREE.Mesh(
     new THREE.BoxGeometry(6.0, 0.2, 7.4),
-    new THREE.MeshStandardMaterial({ color: 0xe9dfd7, roughness: 0.28, metalness: 0.06 })
+    new THREE.MeshStandardMaterial({ color: 0xcdbfc7, roughness: 0.32, metalness: 0.06 })
   );
   foyerFloor.position.set(8.1, -0.1, -0.7);
   foyerFloor.receiveShadow = true;
   wingsGroup.add(foyerFloor);
 
-  const foyerBackWall = new THREE.Mesh(new THREE.BoxGeometry(6.0, 5.1, 0.24), wallMat);
-  foyerBackWall.position.set(8.1, 2.55, -4.3);
+  const foyerBackWall = new THREE.Mesh(new THREE.BoxGeometry(6.0, 2.75, 0.24), wallMat);
+  foyerBackWall.position.set(8.1, 1.375, -4.3);
   foyerBackWall.receiveShadow = true;
   wingsGroup.add(foyerBackWall);
+
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(2.56, 2.24, 0.06), quilt);
+  panel.position.set(7.92, 1.12, -4.11);
+  wingsGroup.add(panel);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.14, 0.48),
+    new THREE.MeshBasicMaterial({ map: registerTex(createMarqueeTexture(anisotropy)) }));
+  sign.position.set(7.92, 1.36, -4.06);
+  wingsGroup.add(sign);
+  for (const x of [6.64, 9.2]) {
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.31, 24), goldMat);
+    pillar.position.set(x, 1.155, -3.98);
+    wingsGroup.add(pillar);
+    lamp(wingsGroup, x, 1.15, -3.88, 0.018, 2.28);
+  }
 
   // Archway columns connecting Main Suite to Grand Foyer
   for (const colZ of [-3.9, 1.9]) {
@@ -99,60 +127,6 @@ export function buildMansionWings(
     const cap = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.46), goldMat);
     cap.position.set(5.15, 4.32, colZ);
     wingsGroup.add(cap);
-  }
-
-  // Techo de yeso cálido bajo la terraza (oculta el forjado oscuro y la base de la piscina)
-  // con vigas doradas y alfombra vino: rematan el vestíbulo.
-  const foyerCeilingMat = new THREE.MeshStandardMaterial({
-    color: 0xe3d6ce,
-    emissive: new THREE.Color(0x4a3a36),
-    emissiveIntensity: 0.9,
-    roughness: 0.82,
-    metalness: 0.02,
-  });
-  const foyerCeiling = new THREE.Mesh(new THREE.BoxGeometry(5.86, 0.06, 6.9), foyerCeilingMat);
-  foyerCeiling.position.set(8.1, 2.24, -0.82);
-  wingsGroup.add(foyerCeiling);
-  for (const bz of [1.7, 0.0, -1.7, -3.4]) {
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.07, 0.1), goldMat);
-    beam.position.set(8.1, 2.185, bz);
-    wingsGroup.add(beam);
-  }
-  for (const lx of [6.6, 8.1, 9.6]) {
-    for (const lz of [0.85, -0.85, -2.55]) {
-      const downlight = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.11, 0.11, 0.02, 16),
-        new THREE.MeshStandardMaterial({
-          color: 0xfff0dc,
-          emissive: new THREE.Color(0xffd9a8),
-          emissiveIntensity: 1.0,
-          roughness: 0.3,
-        })
-      );
-      downlight.position.set(lx, 2.2, lz);
-      wingsGroup.add(downlight);
-    }
-  }
-  const foyerCornice = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.09, 0.12), goldMat);
-  foyerCornice.position.set(8.1, 2.2, 2.6);
-  wingsGroup.add(foyerCornice);
-
-  const runnerMat = new THREE.MeshPhysicalMaterial({
-    color: 0x3a1226,
-    roughness: 0.94,
-    metalness: 0.02,
-    sheen: 0.5,
-    sheenRoughness: 0.7,
-    sheenColor: new THREE.Color(0xa4567c),
-  });
-  const foyerRunner = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.02, 5.0), runnerMat);
-  foyerRunner.position.set(8.65, 0.012, -0.55);
-  foyerRunner.receiveShadow = true;
-  wingsGroup.add(foyerRunner);
-  for (const bx of [7.95, 9.35]) {
-    const runnerEdge = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.022, 5.0), goldMat);
-    runnerEdge.position.set(bx, 0.014, -0.55);
-    wingsGroup.add(runnerEdge);
   }
 
   // Sweeping Staircase ascending to Rooftop Terrace (y: 0 -> 2.7) with side stringer & rail
@@ -178,6 +152,9 @@ export function buildMansionWings(
     riserGold.position.set(sx, stepY + 0.06, sz);
     riserGold.rotation.y = angle * 0.38;
     stairGroup.add(riserGold);
+    const treadLight = lamp(stairGroup, sx, stepY + 0.033, sz, 1.08, 0.015);
+    treadLight.rotation.y = tread.rotation.y;
+    treadLight.translateZ(0.18);
 
     const baluster = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.65, 8), goldMat);
     baluster.position.set(sx - 0.52, stepY + 0.38, sz);
@@ -213,54 +190,6 @@ export function buildMansionWings(
   shaftCrown.position.y = 5.18;
   elevatorGroup.add(shaftCrown);
 
-  // Cristaleras de la torre del ascensor: desde la azotea deja de parecer un pórtico vacío.
-  const shaftGlassMat = new THREE.MeshPhysicalMaterial({
-    color: 0x9fc9d6,
-    roughness: 0.06,
-    metalness: 0.25,
-    clearcoat: 1.0,
-    transparent: true,
-    opacity: 0.3,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-  });
-  for (const gx of [-0.75, 0.75]) {
-    const sideGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 4.9), shaftGlassMat);
-    sideGlass.rotation.y = Math.PI / 2;
-    sideGlass.position.set(gx, 2.62, 0);
-    elevatorGroup.add(sideGlass);
-  }
-  for (const gz of [-0.68, 0.68]) {
-    const frontGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.44, 4.9), shaftGlassMat);
-    frontGlass.position.set(0, 2.62, gz);
-    elevatorGroup.add(frontGlass);
-  }
-  for (const my of [1.9, 3.5]) {
-    const mullionA = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.05, 0.05), goldMat);
-    mullionA.position.set(0, my, 0.7);
-    elevatorGroup.add(mullionA);
-    const mullionB = mullionA.clone();
-    mullionB.position.z = -0.7;
-    elevatorGroup.add(mullionB);
-    const mullionC = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 1.42), goldMat);
-    mullionC.position.set(0.77, my, 0);
-    elevatorGroup.add(mullionC);
-    const mullionD = mullionC.clone();
-    mullionD.position.x = -0.77;
-    elevatorGroup.add(mullionD);
-  }
-  const shaftLight = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.09, 0.11, 0.56, 12),
-    new THREE.MeshStandardMaterial({
-      color: 0xfff1dc,
-      emissive: new THREE.Color(0xffd9a8),
-      emissiveIntensity: 0.95,
-      roughness: 0.3,
-    })
-  );
-  shaftLight.position.set(0, 4.55, 0);
-  elevatorGroup.add(shaftLight);
-
   // Sliding Glass & Gold Cabin
   const elevatorCabin = new THREE.Group();
   elevatorCabin.position.set(0, 0.08, 0);
@@ -291,6 +220,16 @@ export function buildMansionWings(
   const terraceGroup = new THREE.Group();
   terraceGroup.position.set(0, 0, 0);
 
+  // Hide the underside of the pool behind the recessed foyer ceiling.
+  const ceiling = new THREE.Mesh(new THREE.BoxGeometry(3.66, 0.1, 3.26), quilt);
+  ceiling.position.set(7.9, terraceY - 0.45, -0.3);
+  terraceGroup.add(ceiling);
+  const fascia = new THREE.Mesh(new THREE.BoxGeometry(3.68, 0.46, 0.12), goldMat);
+  fascia.position.set(7.9, terraceY - 0.24, 1.3);
+  terraceGroup.add(fascia);
+  lamp(terraceGroup, 7.9, terraceY - 0.43, 1.37, 3.62, 0.028);
+  lamp(terraceGroup, 8.1, terraceY - 0.07, 2.56, 5.71, 0.026);
+
   // Support Columns under Terrace
   for (const cx of [5.4, 10.7]) {
     const col = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, terraceY, 12), wainscotMat);
@@ -299,8 +238,7 @@ export function buildMansionWings(
   }
 
   // Terrace Deck Slabs framing recessed Pool Basin (x: 6.2..9.6, z: -1.8..1.2)
-  // Travertino cálido: la terraza deja de ser una bandeja rosa más.
-  const deckMat = new THREE.MeshStandardMaterial({ color: 0xcbb5a6, roughness: 0.74, metalness: 0.03 });
+  const deckMat = new THREE.MeshStandardMaterial({ color: 0xb08ca1, roughness: 0.62, metalness: 0.03 });
   const deckNorth = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.22, 2.3), deckMat);
   deckNorth.position.set(8.1, terraceY, -3.0);
   terraceGroup.add(deckNorth);
@@ -320,9 +258,9 @@ export function buildMansionWings(
   // Pool Basin Floor & Mosaic Walls
   const poolBasinGroup = new THREE.Group();
   const poolTileMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
+    color: 0xc9b3c0,
     map: poolTileTex,
-    roughness: 0.25,
+    roughness: 0.3,
   });
   const poolFloor = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 3.0), poolTileMat);
   poolFloor.position.set(7.9, terraceY - 0.34, -0.3);
@@ -389,7 +327,12 @@ export function buildMansionWings(
     new THREE.PlaneGeometry(1.85, 0.92),
     new THREE.MeshBasicMaterial({ map: queenDollsTex })
   );
-  neonBoard.position.set(7.6, terraceY + 1.15, -4.08);
+  neonBoard.position.set(7.6, terraceY + 0.97, -4.08);
+  for (const x of [7.0, 8.2]) {
+    const support = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.028, 0.6, 12), goldMat);
+    support.position.set(x, terraceY + 0.3, -4.08);
+    poolBasinGroup.add(support);
+  }
   poolBasinGroup.add(neonBoard);
 
   tagGroup(poolBasinGroup, 'pink-pool', interactables);
@@ -401,10 +344,10 @@ export function buildMansionWings(
   const panoramaGroup = new THREE.Group();
   panoramaGroup.position.set(8.1, 1.8, -6.2);
   const skyPanel = new THREE.Mesh(
-    new THREE.PlaneGeometry(11.5, 7.5),
+    new THREE.PlaneGeometry(28, 12),
     new THREE.MeshBasicMaterial({ map: barcelonaSkyTex })
   );
-  skyPanel.position.y = 1.6;
+  skyPanel.position.set(-4.6, 1.92, 0);
   panoramaGroup.add(skyPanel);
 
   // Extruded W-Hotel inspired 3D sail + illuminated spire
@@ -453,6 +396,12 @@ export function buildMansionWings(
   catwalkDeck.receiveShadow = true;
   catwalkGroup.add(catwalkDeck);
 
+  for (const side of [-1, 1]) {
+    const runwayLED = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.014, 6.05), strip);
+    runwayLED.position.set(side * 1.28, 0.025, 5.2);
+    catwalkGroup.add(runwayLED);
+  }
+
   // Gold Stanchions & Velvet Ropes flanking Runway
   for (const side of [-1, 1]) {
     for (const rz of [2.6, 4.3, 6.0, 7.7]) {
@@ -471,32 +420,31 @@ export function buildMansionWings(
 
   // Sculpted Pleated Velvet Theatre Drapes tucked cleanly outside Catwalk Arch
   for (const side of [-1, 1]) {
-    for (let p = 0; p < 3; p++) {
-      const drape = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 3.5, 12), velvetPinkMat);
-      drape.position.set(side * (2.95 + p * 0.14), 1.75, 1.92 - p * 0.08);
-      catwalkGroup.add(drape);
-    }
+    const drape = new THREE.Mesh(curtainGeometry(0.95, 3.5), velvetPinkMat);
+    drape.position.set(side * 3.08, 1.75, 1.85);
+    drape.castShadow = true;
+    catwalkGroup.add(drape);
     const tieback = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.025, 8, 16), goldMat);
     tieback.rotation.x = Math.PI / 2;
     tieback.position.set(side * 3.08, 1.35, 1.85);
     catwalkGroup.add(tieback);
 
-    // Escultura de cristal ahumado sobre pedestal, apartada del eje de cámara.
-    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.78, 20), wainscotMat);
-    plinth.position.set(side * 2.72, 0.39, 2.62);
+    // Optical Liquid Pink Crystal Sculptural Totem Pedestal (glass holo luxury accent)
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.72, 20), wainscotMat);
+    plinth.position.set(side * 2.25, 0.36, 2.35);
     catwalkGroup.add(plinth);
-    const plinthRim = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.018, 8, 24), goldMat);
+    const plinthRim = new THREE.Mesh(new THREE.TorusGeometry(0.265, 0.018, 8, 24), goldMat);
     plinthRim.rotation.x = Math.PI / 2;
-    plinthRim.position.set(side * 2.72, 0.78, 2.62);
+    plinthRim.position.set(side * 2.25, 0.72, 2.35);
     catwalkGroup.add(plinthRim);
 
-    const liquidCrystalMat = createLiquidOpticalGlassMaterial(0xead9e2, 0xfff3dc);
+    const liquidCrystalMat = createLiquidOpticalGlassMaterial(0xff7ec8, 0xfff5d4);
     liquidGlassMats.push(liquidCrystalMat);
     const crystalKnot = new THREE.Mesh(
-      new THREE.TorusKnotGeometry(0.155, 0.04, 96, 14, 2, 3),
+      new THREE.TorusKnotGeometry(0.19, 0.058, 64, 12, 2, 3),
       liquidCrystalMat
     );
-    crystalKnot.position.set(side * 2.72, 1.06, 2.62);
+    crystalKnot.position.set(side * 2.25, 1.12, 2.35);
     catwalkGroup.add(crystalKnot);
   }
 
@@ -575,6 +523,8 @@ export function buildMansionWings(
   const collectorBoxGroup = new THREE.Group();
   collectorBoxGroup.position.set(0, 0, 1.65);
 
+  const crystal = glassMat.clone();
+  crystal.opacity = 0.06;
   const buildDoorLeaf = (side: -1 | 1): THREE.Group => {
     const pivot = new THREE.Group();
     pivot.position.set(side * 1.92, 0, 0);
@@ -583,7 +533,7 @@ export function buildMansionWings(
     const doorHeight = 2.95;
     const xCenter = -side * (doorWidth / 2);
 
-    const glassPane = new THREE.Mesh(new THREE.PlaneGeometry(doorWidth - 0.12, doorHeight - 0.16), glassMat);
+    const glassPane = new THREE.Mesh(new THREE.PlaneGeometry(doorWidth - 0.12, doorHeight - 0.16), crystal);
     glassPane.position.set(xCenter, doorHeight / 2, 0);
     pivot.add(glassPane);
 
@@ -591,12 +541,6 @@ export function buildMansionWings(
     const outerBar = new THREE.Mesh(new THREE.BoxGeometry(0.08, doorHeight, 0.08), goldMat);
     outerBar.position.set(0, doorHeight / 2, 0);
     pivot.add(outerBar);
-    const innerEdge = new THREE.Mesh(
-      new THREE.BoxGeometry(0.014, doorHeight - 0.12, 0.03),
-      new THREE.MeshPhysicalMaterial({ color: 0xfff4d2, metalness: 0.7, roughness: 0.15, transparent: true, opacity: 0.45 })
-    );
-    innerEdge.position.set(-side * (doorWidth - 0.015), doorHeight / 2, 0);
-    pivot.add(innerEdge);
     const topBar = new THREE.Mesh(new THREE.BoxGeometry(doorWidth, 0.08, 0.08), goldMat);
     topBar.position.set(xCenter, doorHeight, 0);
     pivot.add(topBar);
@@ -608,7 +552,7 @@ export function buildMansionWings(
       new THREE.CylinderGeometry(0.012, 0.012, 0.24, 10),
       goldMat
     );
-    handle.position.set(-side * (doorWidth - 0.07), 1.24, 0.045);
+    handle.position.set(-side * 0.28, 1.24, 0.045);
     pivot.add(handle);
 
     return pivot;
@@ -646,55 +590,13 @@ export function buildMansionWings(
   studioDeck.receiveShadow = true;
   studioGroup.add(studioDeck);
 
-  // Suelo de tarima oscura barnizada + alfombra circular ciruela bajo la cabina.
   const studioCarpet = new THREE.Mesh(
     new THREE.BoxGeometry(4.4, 0.025, 3.2),
-    new THREE.MeshPhysicalMaterial({
-      color: 0x22131c,
-      roughness: 0.36,
-      metalness: 0.2,
-      clearcoat: 0.3,
-    })
+    velvetPinkMat
   );
   studioCarpet.position.set(0, 0.032, 0);
   studioCarpet.receiveShadow = true;
   studioGroup.add(studioCarpet);
-
-  const studioRug = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.5, 1.53, 0.02, 40),
-    runnerMat
-  );
-  studioRug.position.set(-0.5, 0.053, 0.12);
-  studioGroup.add(studioRug);
-  const studioRugRim = new THREE.Mesh(new THREE.TorusGeometry(1.48, 0.012, 8, 64), goldMat);
-  studioRugRim.rotation.x = Math.PI / 2;
-  studioRugRim.position.set(-0.5, 0.066, 0.12);
-  studioGroup.add(studioRugRim);
-
-  // Muro de fondo ciruela con lámpara de línea cálida: el estudio deja de flotar en el vacío.
-  // 4,0 m de ancho y desplazado a la izquierda: deja libre la visual de la cámara del vestíbulo.
-  const studioBackWall = new THREE.Mesh(
-    new THREE.BoxGeometry(4.0, 3.0, 0.16),
-    new THREE.MeshStandardMaterial({ color: 0x33202f, roughness: 0.86, metalness: 0.04 })
-  );
-  studioBackWall.position.set(-0.45, 1.5, -1.95);
-  studioGroup.add(studioBackWall);
-  const coveLight = new THREE.Mesh(
-    new THREE.BoxGeometry(3.5, 0.05, 0.05),
-    new THREE.MeshStandardMaterial({
-      color: 0xfff0dc,
-      emissive: new THREE.Color(0xffd6a4),
-      emissiveIntensity: 0.95,
-      roughness: 0.3,
-    })
-  );
-  coveLight.position.set(-0.45, 2.86, -1.85);
-  studioGroup.add(coveLight);
-  for (const sx of [-2.4, 1.5]) {
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.9, 0.06), goldMat);
-    strip.position.set(sx, 1.48, -1.86);
-    studioGroup.add(strip);
-  }
 
   // Glass Vocal Recording Booth (Left side of Studio Annex)
   const boothGroup = new THREE.Group();
@@ -715,36 +617,15 @@ export function buildMansionWings(
   boothRoof.position.y = 2.36;
   boothGroup.add(boothRoof);
 
-  // Panel acústico de lamas de nogal con marco dorado (antes era un plano rosa liso).
+  // Acoustic back panel in pink/gold diamond pattern
   const acousticBack = new THREE.Mesh(
     new THREE.BoxGeometry(1.52, 2.2, 0.08),
-    new THREE.MeshStandardMaterial({ color: 0x24131d, roughness: 0.62, metalness: 0.08 })
+    quilt
   );
   acousticBack.position.set(0, 1.15, -0.76);
   boothGroup.add(acousticBack);
-  const slatA = new THREE.MeshStandardMaterial({ color: 0x5c3b34, roughness: 0.48, metalness: 0.18 });
-  const slatB = new THREE.MeshStandardMaterial({ color: 0x40262b, roughness: 0.52, metalness: 0.15 });
-  for (let s = 0; s < 9; s++) {
-    const slat = new THREE.Mesh(new THREE.BoxGeometry(0.062, 2.06, 0.07), s % 2 === 0 ? slatA : slatB);
-    slat.position.set(-0.64 + s * 0.16, 1.15, -0.7);
-    boothGroup.add(slat);
-  }
-  for (const fx of [-0.725, 0.725]) {
-    const boothTrim = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.2, 0.1), goldMat);
-    boothTrim.position.set(fx, 1.15, -0.68);
-    boothGroup.add(boothTrim);
-  }
-  const boothLamp = new THREE.Mesh(
-    new THREE.BoxGeometry(1.25, 0.035, 0.1),
-    new THREE.MeshStandardMaterial({
-      color: 0xfff0dc,
-      emissive: new THREE.Color(0xffd6a4),
-      emissiveIntensity: 0.95,
-      roughness: 0.3,
-    })
-  );
-  boothLamp.position.set(0, 2.27, -0.2);
-  boothGroup.add(boothLamp);
+  lamp(boothGroup, 0, 2.29, 0.82, 1.6, 0.022);
+  for (const x of [-0.72, 0.72]) lamp(boothGroup, x, 1.18, -0.705, 0.022, 2.15);
 
   const boothGlassLeft = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.15), glassMat);
   boothGlassLeft.rotation.y = Math.PI / 2;
@@ -782,10 +663,7 @@ export function buildMansionWings(
   const consoleGroup = new THREE.Group();
   consoleGroup.position.set(0.95, 0.045, -0.55);
 
-  const deskStand = new THREE.Mesh(
-    new THREE.BoxGeometry(1.75, 0.78, 0.78),
-    new THREE.MeshStandardMaterial({ color: 0x3a222c, roughness: 0.5, metalness: 0.15 })
-  );
+  const deskStand = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.78, 0.78), quilt);
   deskStand.position.y = 0.39;
   deskStand.castShadow = true;
   consoleGroup.add(deskStand);
@@ -836,6 +714,10 @@ export function buildMansionWings(
     woofer.position.set(sx, 0.96, -0.076);
     consoleGroup.add(woofer);
   }
+  lamp(consoleGroup, 0, 0.74, 0.402, 1.68, 0.016);
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.065, 0.81), goldMat);
+  plinth.position.y = 0.038;
+  consoleGroup.add(plinth);
   studioGroup.add(consoleGroup);
 
   // Photography Softbox Stand & Seamless Pink Backdrop
@@ -843,13 +725,12 @@ export function buildMansionWings(
     new THREE.BoxGeometry(1.7, 2.25, 0.12),
     new THREE.MeshBasicMaterial({ map: photocallTex })
   );
-  photoBackdrop.position.set(1.25, 1.15, 1.25);
-  photoBackdrop.rotation.y = Math.PI;
+  photoBackdrop.position.set(1.12, 1.15, -1.72);
   studioGroup.add(photoBackdrop);
 
   const softboxGroup = new THREE.Group();
   softboxGroup.position.set(2.1, 0.045, 0.45);
-  softboxGroup.lookAt(1.25, 1.1, 1.25);
+  softboxGroup.rotation.y = -0.38;
   const softPole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.04, 1.65, 8), goldMat);
   softPole.position.y = 0.82;
   softboxGroup.add(softPole);
