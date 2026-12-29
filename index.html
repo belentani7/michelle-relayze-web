@@ -780,6 +780,8 @@ html:not(.js) .burger{display:none}
 html:not(.js) #hero{padding-top:2rem}
 @media(prefers-reduced-motion:reduce){.grain{display:none!important}}
 </style>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" as="image" href="images/hero.jpg" fetchpriority="high">
 </head>
 <body>
 <a class="skip-link" href="#main-content">Saltar al contenido</a>
@@ -1522,7 +1524,7 @@ html:not(.js) #hero{padding-top:2rem}
 <!-- ═══ LIGHTBOX ═══ -->
 <dialog id="lightbox" aria-label="Visor de imágenes">
   <div class="lb-in">
-    <img id="lb-img" src="" alt="">
+    <img id="lb-img" src="" alt="" loading="lazy">
     <div class="lb-bar">
       <figcaption id="lb-cap"></figcaption>
       <button id="lb-close">Cerrar ✕</button>
