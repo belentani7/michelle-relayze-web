@@ -8,17 +8,18 @@ import {
 } from '../content/manifest';
 
 interface ArchiveViewProps {
+  stageUnavailable?: boolean;
   onClose: () => void;
   onJumpToObject: (id: (typeof ROOM_OBJECTS)[number]['id']) => void;
 }
 
-export const ArchiveView: React.FC<ArchiveViewProps> = ({ onClose, onJumpToObject }) => {
+export const ArchiveView: React.FC<ArchiveViewProps> = ({ onClose, onJumpToObject, stageUnavailable = false }) => {
   return (
     <div
       className="fixed inset-0 z-40 overflow-y-auto queen-scroll p-4 sm:p-8"
       style={{ backgroundColor: '#1a0b14' }}
-      role="dialog"
-      aria-modal="true"
+      role={stageUnavailable ? "main" : "dialog"}
+      aria-modal={stageUnavailable ? undefined : true}
       aria-label="Archivo Editorial 2D de Michelle Relayze"
     >
       <div className="mx-auto max-w-5xl">
@@ -38,9 +39,15 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({ onClose, onJumpToObjec
             className="inline-flex items-center gap-2 rounded-xl bg-[#e0218a] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#c51877] cursor-pointer whitespace-nowrap"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Volver a la Habitación 3D</span>
+            <span>{stageUnavailable ? "Reintentar 3D" : "Volver a la Habitación 3D"}</span>
           </button>
         </div>
+
+        {stageUnavailable && (
+          <p role="status" className="mt-6 rounded-xl border border-[#d4af37]/35 bg-[#250f1d] p-4 text-sm text-[#fff9fc]">
+            El entorno 3D no se ha podido iniciar en este dispositivo. Puedes explorar el archivo editorial 2D o reintentar el arranque 3D.
+          </p>
+        )}
 
         {/* Discography Section */}
         <section className="mt-8">
@@ -158,6 +165,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({ onClose, onJumpToObjec
                     {obj.storyParagraphs[0]}
                   </p>
                 </div>
+                {!stageUnavailable && (
                 <button
                   type="button"
                   onClick={() => onJumpToObject(obj.id)}
@@ -165,6 +173,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({ onClose, onJumpToObjec
                 >
                   Enfocar en 3D
                 </button>
+                )}
               </div>
             ))}
           </div>

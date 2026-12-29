@@ -174,6 +174,7 @@ export default function App() {
 
   const [isDockCollapsed, setIsDockCollapsed] = useState(false);
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
+  const [stageUnavailable, setStageUnavailable] = useState(false);
   const [isRunwayActive, setIsRunwayActive] = useState(false);
   const [photoOpen,setPhotoOpen]=useState(false);
   const [posterSnapshot, setPosterSnapshot] = useState<string | null>(null);
@@ -368,11 +369,19 @@ export default function App() {
     if (!mount) return;
 
     const startOpen = phase === 'playing';
-    const stage = new QueenStage(mount, lookHistory.current, startOpen, {
-      onHoverObject: (id) => setHoveredObjectId(id),
-      onSelectObject: (id) => selectObjectRef.current(id),
-      onTourInterrupted: () => setIsCinematicTour(false),
-    });
+    let stage: QueenStage;
+    try {
+      stage = new QueenStage(mount, lookHistory.current, startOpen, {
+        onHoverObject: (id) => setHoveredObjectId(id),
+        onSelectObject: (id) => selectObjectRef.current(id),
+        onTourInterrupted: () => setIsCinematicTour(false),
+      });
+    } catch (error) {
+      console.warn('MICHELLE’S ROOM: 3D stage unavailable', error);
+      mount.replaceChildren();
+      setStageUnavailable(true);
+      return;
+    }
     setQuality(stage.getQuality());
     stage.setDogStyle(dogStyle);
     stageRef.current = stage;
@@ -721,6 +730,10 @@ export default function App() {
   ]);
 
   const discovery = calculateRoomDiscoveryProgress(discoveredIds);
+
+  if (stageUnavailable) {
+    return <ArchiveView stageUnavailable onClose={() => window.location.reload()} onJumpToObject={() => undefined} />;
+  }
 
   return (
     <main className="relative h-full w-full overflow-hidden bg-[#1a0b14]">
