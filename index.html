@@ -761,6 +761,7 @@ html.js [data-reveal="right"]{transform:translateX(34px)}
 @media(prefers-reduced-motion:reduce){.music-era-portrait img{transition:none}}
 </style>
 <style id="bfx-overflow">html{max-width:100%}body{overflow-x:clip;max-width:100vw}img,video{max-width:100%;height:auto}</style>
+<link rel="manifest" href="/manifest.webmanifest">
 </head>
 <body>
 <a class="skip-link" href="#bio">Saltar al contenido</a>
@@ -1503,7 +1504,7 @@ html.js [data-reveal="right"]{transform:translateX(34px)}
 <!-- ═══ LIGHTBOX ═══ -->
 <dialog id="lightbox" aria-label="Visor de imágenes">
   <div class="lb-in">
-    <img id="lb-img" src="" alt="">
+    <img id="lb-img" src="" alt="" loading="lazy">
     <div class="lb-bar">
       <figcaption id="lb-cap"></figcaption>
       <button id="lb-close">Cerrar ✕</button>
