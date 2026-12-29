@@ -43,6 +43,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({ onClose, onJumpToObjec
           </button>
         </div>
 
+        <p className="mt-4 text-sm text-[#f6c3db]">Archivo editorial en revisión. La habitación y el avatar son interpretaciones artísticas; el sonido interactivo no es el máster oficial.</p>
         {stageUnavailable && (
           <p role="status" className="mt-6 rounded-xl border border-[#d4af37]/35 bg-[#250f1d] p-4 text-sm text-[#fff9fc]">
             El entorno 3D no se ha podido iniciar en este dispositivo. Puedes explorar el archivo editorial 2D o reintentar el arranque 3D.

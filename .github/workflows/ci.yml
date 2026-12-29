@@ -1,15 +1,31 @@
+name: CI
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
 permissions:
   contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
-name: CI
-on: [push]
 jobs:
-  test:
+  room:
+    name: Michelle Room typecheck, tests and build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: experiences/michelle-room
     steps:
       - uses: actions/checkout@v4
-      - run: echo "CI placeholder"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: experiences/michelle-room/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: test -s dist/index.html

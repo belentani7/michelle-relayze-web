@@ -15,7 +15,7 @@ export function CollectorIntro({ onStart, onDirectMiau }: CollectorIntroProps) {
         <h1 id="room-title" className="font-display">Michelle’s <em>Room</em></h1>
         <p className="collection-subtitle font-editorial">Get Ready for the Crown</p>
         <p className="collection-summary">
-          Entra en el camerino de Michelle Relayze. Elige su look, descubre su música y prepárala para la pasarela.
+          Entra en el camerino de Michelle Relayze. Elige su look, descubre su música y prepárala para la pasarela. Experiencia artística de ficción con audio sintetizado.
         </p>
         <div className="collection-actions">
           <button type="button" data-start="true" onClick={onStart}>
