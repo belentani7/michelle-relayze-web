@@ -10,8 +10,11 @@ const assetPaths = [...html.matchAll(/<(?:img|script|link)\b[^>]*?\b(?:src|href)
   .filter(p => p && !/^(?:https?:|data:|\/\/)/i.test(p));
 
 for (const asset of assetPaths) {
-  assert.ok(!asset.includes('..'), 'unsafe relative asset: ' + asset);
-  assert.ok(existsSync(resolve(root, decodeURIComponent(asset))), 'missing asset: ' + asset);
+  const decodedAsset = decodeURIComponent(asset);
+  assert.ok(!decodedAsset.includes('..') && !decodedAsset.includes('\\'), 'unsafe relative asset: ' + asset);
+  // A leading slash is relative to the site's document root, not the runner filesystem.
+  const localAsset = decodedAsset.startsWith('/') ? '.' + decodedAsset : decodedAsset;
+  assert.ok(existsSync(resolve(root, localAsset)), 'missing asset: ' + asset);
 }
 
 // The code-wall contains sample HTML embedded in JavaScript string literals.
