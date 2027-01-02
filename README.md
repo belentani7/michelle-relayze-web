@@ -63,7 +63,7 @@ El test de humo comprueba que el arbol esperado existe y que el HTML o el paquet
 ```
 404.html
 AGENTS.md
-BIBLIA.md
+PRODUCT_SPEC.md
 CHANGELOG.md
 CODEOWNERS
 CODE_OF_CONDUCT.md
